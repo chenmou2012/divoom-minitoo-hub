@@ -17,6 +17,16 @@ from typing import Any
 
 ACTIVE_STATES = frozenset({"thinking", "coding", "running", "working"})
 
+STATE_DISPLAY: dict[str, str] = {
+    "coding": "Coding",
+    "running": "Running",
+    "thinking": "Thinking",
+    "working": "Working",
+    "waiting": "Waiting",
+    "failing": "Failing",
+    "offline": "Offline",
+}
+
 # Tool-name heuristics for distinguishing coding vs command execution
 _CODING_TOOL_HINTS = ("edit", "write", "patch", "replace", "create", "apply_edit", "notebook")
 _RUNNING_TOOL_HINTS = ("bash", "shell", "command", "terminal", "exec", "test", "check", "run_")
@@ -134,10 +144,10 @@ class AgentFleetMonitor:
             newest, newest_mtime = _newest_file(candidates)
 
         age_s = int(max(0, now - newest_mtime)) if newest_mtime > 0 else None
-        state = "offline" if not running else "idle"
+        state = "offline" if not running else "waiting"
         detail = ""
 
-        if newest is not None and age_s is not None:
+        if newest is not None and age_s is not None and running:
             if age_s <= 25:
                 entry = _tail_jsonl_last(newest) or {}
                 tools = entry.get("tool_calls") or []
@@ -153,7 +163,7 @@ class AgentFleetMonitor:
                     state = _classify_tool_name(tname)
                     detail = tname.split("_")[-1].upper()[:12] if tname else "TOOL"
                 elif "ERROR" in status or "FAIL" in status:
-                    state = "error"
+                    state = "failing"
                     detail = "ERROR"
                 elif status == "RUNNING" or entry.get("thinking"):
                     state = "thinking"
@@ -162,17 +172,18 @@ class AgentFleetMonitor:
                     state = "thinking"
                     detail = "PROMPT"
                 else:
-                    state = "done" if age_s <= 12 else "ready"
-                    detail = "DONE" if state == "done" else "READY"
-            elif age_s <= 300 and running:
-                state = "ready"
-                detail = f"{age_s}S AGO"
+                    state = "waiting"
+                    detail = "INPUT"
+            else:
+                state = "waiting"
+                detail = f"{age_s}s" if age_s < 60 else f"{age_s // 60}m"
 
         return {
             "id": "agy",
-            "label": "AGY",
-            "short": "AGY",
+            "label": "Antigravity",
+            "short": "Antigravity",
             "state": state,
+            "state_label": STATE_DISPLAY.get(state, "Waiting"),
             "running": running,
             "cpu": cpu,
             "age_s": age_s,
@@ -212,10 +223,10 @@ class AgentFleetMonitor:
                 pass
 
         age_s = int(max(0, now - newest_mtime)) if newest_mtime > 0 else None
-        state = "offline" if not running else "idle"
+        state = "offline" if not running else "waiting"
         detail = ""
 
-        if newest is not None and age_s is not None:
+        if running and newest is not None and age_s is not None:
             if age_s <= 25:
                 entry = _tail_jsonl_last(newest) or {}
                 etype = str(entry.get("type") or "").lower()
@@ -234,26 +245,27 @@ class AgentFleetMonitor:
                     state = "thinking"
                     detail = "THINKING"
                 elif etype == "assistant":
-                    state = "done" if age_s <= 12 else "ready"
-                    detail = "REPLY"
+                    state = "waiting"
+                    detail = "INPUT"
                 elif "error" in etype:
-                    state = "error"
+                    state = "failing"
                     detail = "ERROR"
                 else:
-                    state = "working" if running else "ready"
+                    state = "working"
                     detail = "ACTIVE"
-            elif age_s <= 300 and running:
-                state = "ready"
-                detail = f"{age_s}S AGO"
+            else:
+                state = "waiting"
+                detail = f"{age_s}s" if age_s < 60 else ""
         elif running and cpu >= 5.0:
             state = "working"
             detail = f"CPU {int(cpu)}%"
 
         return {
             "id": "claude",
-            "label": "Claude",
-            "short": "CLDE",
+            "label": "Claude Code",
+            "short": "Claude Code",
             "state": state,
+            "state_label": STATE_DISPLAY.get(state, "Waiting"),
             "running": running,
             "cpu": cpu,
             "age_s": age_s,
@@ -296,10 +308,10 @@ class AgentFleetMonitor:
 
         best_mtime = max(newest_mtime, wal_mtime)
         age_s = int(max(0, now - best_mtime)) if best_mtime > 0 else None
-        state = "offline" if not running else "idle"
+        state = "offline" if not running else "waiting"
         detail = ""
 
-        if newest is not None and newest_mtime > 0 and (now - newest_mtime) <= 25:
+        if running and newest is not None and newest_mtime > 0 and (now - newest_mtime) <= 25:
             entry = _tail_jsonl_last(newest) or {}
             etype = str(entry.get("type") or "").lower()
             payload = entry.get("payload") if isinstance(entry.get("payload"), dict) else {}
@@ -312,10 +324,10 @@ class AgentFleetMonitor:
                 state = "thinking"
                 detail = "THINKING"
             elif "complete" in ptype or "agent_message" in ptype:
-                state = "done" if (now - newest_mtime) <= 12 else "ready"
-                detail = "DONE"
+                state = "waiting"
+                detail = "INPUT"
             elif "error" in etype or "error" in ptype:
-                state = "error"
+                state = "failing"
                 detail = "ERROR"
             else:
                 state = "working"
@@ -323,15 +335,16 @@ class AgentFleetMonitor:
         elif running and wal_mtime > 0 and (now - wal_mtime) <= 10 and cpu >= 3.0:
             state = "working"
             detail = "ACTIVE"
-        elif running and age_s is not None and age_s <= 300:
-            state = "ready"
-            detail = f"{age_s}S AGO"
+        elif running:
+            state = "waiting"
+            detail = f"{age_s}s" if (age_s is not None and age_s < 300) else ""
 
         return {
             "id": "codex",
             "label": "Codex",
-            "short": "CODX",
+            "short": "Codex",
             "state": state,
+            "state_label": STATE_DISPLAY.get(state, "Waiting"),
             "running": running,
             "cpu": cpu,
             "age_s": age_s,
@@ -359,26 +372,26 @@ class AgentFleetMonitor:
                     pass
 
         age_s = int(max(0, now - best_mtime)) if best_mtime > 0 else None
-        state = "offline" if not running else "idle"
+        state = "offline" if not running else "waiting"
         detail = ""
 
-        if age_s is not None and age_s <= 20:
-            # Lightweight read-only peek at latest part/event if DB accessible
+        if running and age_s is not None and age_s <= 20:
             part_hint = self._peek_opencode_db(db_path)
             if part_hint:
                 state, detail = part_hint
             else:
-                state = "working" if cpu >= 1.5 or age_s <= 8 else "ready"
-                detail = "ACTIVE" if state == "working" else f"{age_s}S AGO"
-        elif running and age_s is not None and age_s <= 300:
-            state = "ready"
-            detail = f"{age_s}S AGO"
+                state = "working" if cpu >= 1.5 or age_s <= 8 else "waiting"
+                detail = "ACTIVE" if state == "working" else f"{age_s}s"
+        elif running:
+            state = "waiting"
+            detail = f"{age_s}s" if (age_s is not None and age_s < 300) else ""
 
         return {
             "id": "opencode",
             "label": "OpenCode",
-            "short": "OPNC",
+            "short": "OpenCode",
             "state": state,
+            "state_label": STATE_DISPLAY.get(state, "Waiting"),
             "running": running,
             "cpu": cpu,
             "age_s": age_s,
@@ -452,10 +465,10 @@ class AgentFleetMonitor:
                 pass
 
         age_s = int(max(0, now - newest_mtime)) if newest_mtime > 0 else None
-        state = "offline" if not running else "idle"
+        state = "offline" if not running else "waiting"
         detail = ""
 
-        if newest is not None and age_s is not None and age_s <= 25:
+        if running and newest is not None and age_s is not None and age_s <= 25:
             if newest.suffix in (".jsonl", ".json"):
                 entry = _tail_jsonl_last(newest) or {}
                 role = str(entry.get("role") or entry.get("type") or "").lower()
@@ -466,8 +479,8 @@ class AgentFleetMonitor:
                     state = "thinking"
                     detail = "THINKING"
                 elif "assistant" in role:
-                    state = "done" if age_s <= 12 else "ready"
-                    detail = "DONE"
+                    state = "waiting"
+                    detail = "INPUT"
                 else:
                     state = "working"
                     detail = "ACTIVE"
@@ -477,15 +490,16 @@ class AgentFleetMonitor:
         elif running and cpu >= 4.0:
             state = "working"
             detail = f"CPU {int(cpu)}%"
-        elif running and age_s is not None and age_s <= 300:
-            state = "ready"
-            detail = f"{age_s}S AGO"
+        elif running:
+            state = "waiting"
+            detail = f"{age_s}s" if (age_s is not None and age_s < 300) else ""
 
         return {
             "id": "dsh",
             "label": "DSH",
             "short": "DSH",
             "state": state,
+            "state_label": STATE_DISPLAY.get(state, "Waiting"),
             "running": running,
             "cpu": cpu,
             "age_s": age_s,
@@ -514,7 +528,7 @@ class AgentFleetMonitor:
                 cur = a["state"]
                 prev = self._prev_states.get(aid)
                 if prev is not None and prev != cur:
-                    if prev in ACTIVE_STATES and cur in ("done", "ready", "idle"):
+                    if prev in ACTIVE_STATES and cur == "waiting":
                         transitions.append(
                             {
                                 "agent": aid,
@@ -522,10 +536,10 @@ class AgentFleetMonitor:
                                 "from": prev,
                                 "to": cur,
                                 "kind": "done",
-                                "message": f"{a['label']} Done!",
+                                "message": f"{a['label']} Waiting!",
                             }
                         )
-                    elif cur == "error":
+                    elif cur == "failing":
                         transitions.append(
                             {
                                 "agent": aid,
@@ -533,7 +547,7 @@ class AgentFleetMonitor:
                                 "from": prev,
                                 "to": cur,
                                 "kind": "error",
-                                "message": f"{a['label']} Error!",
+                                "message": f"{a['label']} Failing!",
                             }
                         )
                 self._prev_states[aid] = cur
@@ -543,10 +557,10 @@ class AgentFleetMonitor:
         primary = None
         if active_agents:
             primary = sorted(active_agents, key=lambda x: (x["age_s"] if x["age_s"] is not None else 9999))[0]
-        elif any(a["state"] == "error" for a in agents):
-            primary = next(a for a in agents if a["state"] == "error")
-        elif any(a["state"] == "done" for a in agents):
-            primary = next(a for a in agents if a["state"] == "done")
+        elif any(a["state"] == "failing" for a in agents):
+            primary = next(a for a in agents if a["state"] == "failing")
+        elif running_agents:
+            primary = running_agents[0]
 
         snap = {
             "agents": agents,

@@ -1802,23 +1802,25 @@
         running: "var(--blue)",
         thinking: "var(--amber)",
         working: "var(--mint)",
-        done: "var(--mint)",
-        ready: "var(--blue)",
-        error: "var(--coral)",
-        idle: "var(--text-muted)",
+        waiting: "var(--blue)",
+        failing: "var(--coral)",
         offline: "var(--text-dim)",
       };
-      box.innerHTML = agents
+      const online = agents.filter((a) => a.running || a.active);
+      const shown = online.length ? online : agents;
+      box.style.gridTemplateColumns = `repeat(${Math.min(5, Math.max(1, shown.length))}, minmax(0, 1fr))`;
+      box.innerHTML = shown
         .map((a) => {
           const col = colors[a.state] || "var(--text-muted)";
+          const lbl = a.state_label || (a.state ? a.state[0].toUpperCase() + a.state.slice(1) : "Offline");
           const age = a.age_s != null ? (a.age_s < 60 ? `${a.age_s}s前` : `${Math.floor(a.age_s / 60)}m前`) : "无记录";
-          const sub = a.detail || (a.running ? `CPU ${a.cpu}%` : "未运行");
+          const sub = a.detail || (a.running ? `CPU ${a.cpu}%` : "Offline");
           return `<div class="metric-cell" style="align-items:flex-start;gap:4px;border:1px solid ${a.active ? col : "var(--border)"};padding:10px;border-radius:8px;background:var(--bg-well)">
             <div style="display:flex;align-items:center;justify-content:space-between;width:100%">
               <span style="color:var(--text-main);font-weight:700">${escapeHtml(a.label)}</span>
               <span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${col};box-shadow:${a.active ? `0 0 8px ${col}` : "none"}"></span>
             </div>
-            <strong style="color:${col};font-size:13px">${escapeHtml(String(a.state || "offline").toUpperCase())}</strong>
+            <strong style="color:${col};font-size:13px">${escapeHtml(lbl)}${a.active ? "..." : ""}</strong>
             <span style="font-size:11px;color:var(--text-muted)">${escapeHtml(sub)} · ${escapeHtml(age)}</span>
           </div>`;
         })

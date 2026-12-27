@@ -228,12 +228,14 @@ def encode_zstd_payload(
     raw_frames: Sequence[bytes],
     *,
     size: int = 128,
+    width: int | None = None,
+    height: int | None = None,
     speed: int = 1000,
     level: int = 17,
     window_log: int = 17,
     max_bytes: int | None = None,
 ) -> bytes:
-    """Encode RGB24 frames into Divoom 0x25 Zstd payload.
+    """Encode RGB24 frames into Divoom 0x25 Zstd payload (supports 128x128 and full-screen 160x128).
 
     Header layout (from W3/c.f()):
       [0x25, frame_count_u8, speed_u16be, row_blocks_u8, col_blocks_u8, zstd_len_u32be] + zstd_frame
@@ -243,14 +245,17 @@ def encode_zstd_payload(
         raise ValueError("at least one frame is required")
     if len(raw_frames) > 255:
         raise ValueError("Divoom animation frame count is one byte; use <= 255 frames")
-    size = _normalize_size(size)
+    w = width if width is not None else _normalize_size(size)
+    h = height if height is not None else _normalize_size(size)
+    if w <= 0 or w % 16 != 0 or w > 160 or h <= 0 or h % 16 != 0 or h > 160:
+        raise ValueError(f"width/height must be positive multiples of 16 up to 160, got {w}x{h}")
     if not 0 <= speed <= 0xFFFF:
         raise ValueError("speed must fit uint16 milliseconds")
 
-    frame_len = size * size * 3
+    frame_len = w * h * 3
     for idx, raw in enumerate(raw_frames):
         if len(raw) != frame_len:
-            raise ValueError(f"frame {idx} has {len(raw)} bytes, expected {frame_len}")
+            raise ValueError(f"frame {idx} has {len(raw)} bytes, expected {frame_len} ({w}x{h})")
 
     raw_blob = b"".join(raw_frames)
     params = zstd.ZstdCompressionParameters.from_level(
@@ -265,8 +270,9 @@ def encode_zstd_payload(
             f"compressed size {len(zbytes)} bytes exceeds limit ({max_bytes} bytes); "
             "reduce max_frames or use posterize_bits"
         )
-    blocks = size // 16
-    header = bytes([0x25, len(raw_frames)]) + u16be(speed) + bytes([blocks, blocks]) + u32be(len(zbytes))
+    row_blocks = h // 16
+    col_blocks = w // 16
+    header = bytes([0x25, len(raw_frames)]) + u16be(speed) + bytes([row_blocks, col_blocks]) + u32be(len(zbytes))
     return header + zbytes
 
 

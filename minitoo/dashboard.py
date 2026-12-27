@@ -705,88 +705,203 @@ return ""
         draw.text((6, 111), _truncate_text(artist, draw, artist_font, max_w), fill=AMBER if playing else MUTED, font=artist_font)
         return img
 
-    def _render_agents(self, metrics: dict[str, Any]) -> Image.Image:
-        """Render 128x128 live AI Coding Fleet monitor (AGY / Claude / Codex / OpenCode / DSH)."""
-        img = Image.new("RGB", (128, 128), BG)
+    def _draw_work_spinner(self, draw: ImageDraw.ImageDraw, x: int, y: int, frame_idx: int, col: tuple[int, int, int], size: int = 8) -> None:
+        """Draw a crisp animated 4-bar / orbiting pixel work indicator."""
+        half = size // 2
+        # 4 orbiting quadrants in 2x2 grid
+        quads = [
+            (x, y, x + half - 1, y + half - 1),
+            (x + half, y, x + size - 1, y + half - 1),
+            (x + half, y + half, x + size - 1, y + size - 1),
+            (x, y + half, x + half - 1, y + size - 1),
+        ]
+        head = frame_idx % 4
+        trail = (frame_idx - 1) % 4
+        dim_col = (col[0] // 3, col[1] // 3, col[2] // 3)
+        for idx, box in enumerate(quads):
+            if idx == head:
+                draw.rectangle(box, fill=FG)
+            elif idx == trail:
+                draw.rectangle(box, fill=col)
+            else:
+                draw.rectangle(box, fill=dim_col)
+
+    def _draw_eq_bars(self, draw: ImageDraw.ImageDraw, x: int, y_bottom: int, frame_idx: int, col: tuple[int, int, int], bars: int = 4, max_h: int = 10) -> None:
+        """Draw animated vertical equalizer/activity bars."""
+        for i in range(bars):
+            phase = (frame_idx * 2 + i * 3) % 6
+            h = 2 + int(((phase if phase <= 3 else 6 - phase) / 3.0) * (max_h - 2))
+            bx = x + i * 4
+            draw.rectangle([bx, y_bottom - h, bx + 2, y_bottom], fill=col if i % 2 == 0 else AMBER)
+
+    def _render_agents_frame(self, metrics: dict[str, Any], frame_idx: int = 0) -> Image.Image:
+        """Render one 160x128 full-screen frame of the live AI Fleet monitor (online agents only, full names, -ing states, animated)."""
+        W, H = 160, 128
+        img = Image.new("RGB", (W, H), BG)
         draw = ImageDraw.Draw(img)
 
-        draw.rectangle([1, 1, 126, 126], outline=BORDER, width=1)
-        for (px, py) in ((1, 1), (126, 1), (1, 126), (126, 126)):
+        # Full-screen dark bezel + subtle corner ticks
+        draw.rectangle([0, 0, W - 1, H - 1], outline=BORDER, width=1)
+        for (px, py) in ((0, 0), (W - 1, 0), (0, H - 1), (W - 1, H - 1)):
             draw.point((px, py), fill=MINT)
 
         fleet = metrics.get("agent_fleet") or {}
-        agents = fleet.get("agents") or []
+        all_agents = fleet.get("agents") or []
+        online = [a for a in all_agents if a.get("running") or a.get("active")]
+        # Sort active agents to top
+        online.sort(key=lambda a: (0 if a.get("active") else 1, a.get("age_s") if a.get("age_s") is not None else 99999))
+
         active_cnt = int(fleet.get("active_count") or 0)
         time_str = str(metrics.get("time_str") or "00:00")
-        sec_str = str(metrics.get("sec_str") or "00")
-        pulse = (int(sec_str) % 2 == 0) if sec_str.isdigit() else True
+        dots = "." * ((frame_idx % 3) + 1)
 
-        # Top header bar
-        draw.rectangle([2, 2, 125, 16], fill=SURFACE)
-        draw.line([(2, 17), (125, 17)], fill=BORDER)
-        hdr_dot = MINT if (active_cnt > 0 and pulse) else (AMBER if active_cnt > 0 else MUTED)
-        draw.rectangle([6, 7, 10, 11], fill=hdr_dot)
-        _draw_pixel_text(draw, 14, 6, "AI FLEET", FG, scale=1)
+        # Top header bar (0..17)
+        draw.rectangle([1, 1, W - 2, 16], fill=SURFACE)
+        draw.line([(1, 17), (W - 2, 17)], fill=BORDER)
+        hdr_dot = MINT if (active_cnt > 0 and frame_idx % 2 == 0) else (AMBER if active_cnt > 0 else CYAN)
+        draw.rectangle([6, 6, 10, 10], fill=hdr_dot)
+        hdr_font = _load_ui_font(10)
+        draw.text((15, 3), f"AI ONLINE ({len(online)})", fill=FG, font=hdr_font)
         tw = _pixel_text_width(time_str, scale=1)
-        _draw_pixel_text(draw, 122 - tw, 6, time_str, AMBER, scale=1)
+        _draw_pixel_text(draw, W - 6 - tw, 5, time_str, AMBER, scale=1)
 
-        state_style = {
-            "coding": ("CODE", MINT, (16, 52, 42)),
-            "running": ("RUN", CYAN, (18, 40, 68)),
-            "thinking": ("THNK", AMBER, (58, 40, 12)),
-            "working": ("WORK", MINT, (16, 52, 42)),
-            "done": ("DONE", MINT, (18, 48, 38)),
-            "ready": ("WAIT", CYAN, (18, 30, 48)),
-            "error": ("ERR!", CORAL, (64, 20, 28)),
-            "idle": ("IDLE", MUTED, (24, 28, 38)),
-            "offline": ("OFF", (72, 78, 94), (16, 18, 25)),
+        state_meta: dict[str, tuple[str, tuple[int, int, int], tuple[int, int, int]]] = {
+            "coding": ("Coding", MINT, (14, 52, 40)),
+            "running": ("Running", CYAN, (16, 40, 68)),
+            "thinking": ("Thinking", AMBER, (58, 40, 12)),
+            "working": ("Working", MINT, (14, 52, 40)),
+            "waiting": ("Waiting", CYAN, (16, 28, 46)),
+            "failing": ("Failing", CORAL, (66, 20, 28)),
         }
 
-        row_y = 20
-        for a in agents[:5]:
-            st = str(a.get("state") or "offline")
-            badge, col, pill_bg = state_style.get(st, ("OFF", MUTED, SURFACE))
+        if not online:
+            # Calm standby screen when no AI agents are online
+            f_title = _load_ui_font(14)
+            f_sub = _load_ui_font(11)
+            breath = MINT if frame_idx % 2 == 0 else CYAN
+            draw.ellipse([72, 34, 88, 50], outline=breath, width=2)
+            draw.ellipse([77, 39, 83, 45], fill=breath)
+            t1 = "Waiting" + dots
+            draw.text((48, 60), t1, fill=FG, font=f_title)
+            draw.text((34, 82), "No AI Online", fill=MUTED, font=f_sub)
+            return img
+
+        n = len(online)
+        top_y = 21
+        avail_h = H - top_y - 4  # 103px
+
+        if n == 1:
+            # Hero full-screen single-agent card
+            a = online[0]
+            st = str(a.get("state") or "waiting")
+            base_lbl, col, pill_bg = state_meta.get(st, ("Waiting", CYAN, (16, 28, 46)))
             is_act = bool(a.get("active"))
-            name = str(a.get("short") or a.get("label") or "?").upper()[:6]
+            disp_lbl = f"{base_lbl}{dots}" if is_act else base_lbl
+            full_name = str(a.get("label") or "Agent")
 
-            row_bg = (22, 28, 40) if is_act else (15, 18, 26)
-            row_bd = col if is_act else (28, 33, 46)
-            draw.rectangle([5, row_y, 122, row_y + 15], fill=row_bg, outline=row_bd)
-
+            draw.rectangle([5, top_y, W - 6, H - 5], fill=(18, 22, 32), outline=col if is_act else BORDER_HI, width=1)
+            # Animated icon + Full Name
+            f_name = _load_ui_font(17)
+            f_state = _load_ui_font(14)
+            f_det = _load_ui_font(10)
             if is_act:
-                draw.rectangle([9, row_y + 5, 13, row_y + 9], fill=col if pulse else FG)
-            elif st in ("done", "ready", "error"):
-                draw.rectangle([9, row_y + 5, 13, row_y + 9], fill=col)
+                self._draw_work_spinner(draw, 13, top_y + 12, frame_idx, col, size=12)
             else:
-                draw.rectangle([9, row_y + 5, 13, row_y + 9], outline=col)
+                draw.ellipse([13, top_y + 13, 23, top_y + 23], fill=col if frame_idx % 2 == 0 else BORDER_HI)
+            draw.text((31, top_y + 8), _truncate_text(full_name, draw, f_name, W - 44), fill=FG, font=f_name)
 
-            _draw_pixel_text(draw, 18, row_y + 4, name, FG if a.get("running") else MUTED, scale=1)
+            # Big -ing status pill
+            draw.rectangle([13, top_y + 38, W - 14, top_y + 64], fill=pill_bg, outline=col)
+            draw.text((22, top_y + 42), disp_lbl, fill=col, font=f_state)
+            if is_act:
+                self._draw_eq_bars(draw, W - 36, top_y + 58, frame_idx, col, bars=4, max_h=14)
 
-            bw = _pixel_text_width(badge, scale=1)
-            pill_x0 = 119 - bw - 6
-            draw.rectangle([pill_x0, row_y + 2, 119, row_y + 12], fill=pill_bg)
-            _draw_pixel_text(draw, pill_x0 + 3, row_y + 4, badge, col, scale=1)
+            # Animated scanning bar + detail
+            bar_x0, bar_x1, bar_y = 13, W - 14, top_y + 74
+            draw.rectangle([bar_x0, bar_y, bar_x1, bar_y + 5], fill=(10, 12, 18), outline=BORDER)
+            if is_act:
+                seg_w = 34
+                span = (bar_x1 - bar_x0 - 2) - seg_w
+                sx = bar_x0 + 1 + int((frame_idx / 5.0) * max(1, span))
+                draw.rectangle([sx, bar_y + 1, min(bar_x1 - 1, sx + seg_w), bar_y + 4], fill=col)
+            else:
+                draw.rectangle([bar_x0 + 1, bar_y + 1, bar_x1 - 1, bar_y + 4], fill=(24, 44, 68))
 
-            row_y += 18
+            det = str(a.get("detail") or ("Listening for input" if not is_act else "Working"))
+            draw.text((13, top_y + 84), _truncate_text(det, draw, f_det, W - 26), fill=MUTED, font=f_det)
+            return img
 
-        draw.line([(5, 112), (122, 112)], fill=BORDER)
-        primary = fleet.get("primary")
-        if primary:
-            p_name = str(primary.get("short") or "").upper()
-            p_det = str(primary.get("detail") or primary.get("state") or "").upper()
-            footer = f"{p_name}:{p_det}"[:19]
-            fcol = CORAL if primary.get("state") == "error" else MINT
-        else:
-            cpu = int(round(float(metrics.get("cpu_pct") or 0)))
-            bat = metrics.get("battery_pct")
-            bat_s = f"B{bat}%" if bat is not None else "AC"
-            footer = f"IDLE CPU{cpu}% {bat_s}"[:19]
-            fcol = MUTED
-        _draw_pixel_text(draw, 6, 116, footer, fcol, scale=1)
+        # 2..5 online agents: adaptive full-screen vertical stack
+        gap = 4 if n <= 2 else (3 if n == 3 else 2)
+        card_h = max(18, (avail_h - gap * (n - 1)) // n)
+        f_name = _load_ui_font(13 if n == 2 else (12 if n == 3 else 10))
+        f_state = _load_ui_font(12 if n == 2 else (10 if n == 3 else 9))
+
+        for idx, a in enumerate(online[:5]):
+            y0 = top_y + idx * (card_h + gap)
+            y1 = min(H - 4, y0 + card_h - 1)
+            st = str(a.get("state") or "waiting")
+            base_lbl, col, pill_bg = state_meta.get(st, ("Waiting", CYAN, (16, 28, 46)))
+            is_act = bool(a.get("active"))
+            disp_lbl = f"{base_lbl}{dots}" if is_act else base_lbl
+            full_name = str(a.get("label") or "Agent")
+
+            card_bg = (20, 26, 38) if is_act else (15, 18, 26)
+            card_bd = col if is_act else BORDER
+            draw.rectangle([4, y0, W - 5, y1], fill=card_bg, outline=card_bd)
+
+            if n == 2:
+                # Two roomy cards: Line 1 = spinner + Full Name, Line 2 = big -ing pill + animated eq bars
+                if is_act:
+                    self._draw_work_spinner(draw, 10, y0 + 7, frame_idx + idx, col, size=10)
+                else:
+                    draw.ellipse([11, y0 + 8, 19, y0 + 16], fill=col)
+                draw.text((25, y0 + 5), _truncate_text(full_name, draw, f_name, W - 36), fill=FG, font=f_name)
+
+                # Bottom status pill + animated scan shimmer
+                draw.rectangle([10, y0 + 23, W - 11, y1 - 5], fill=pill_bg)
+                draw.text((16, y0 + 25), disp_lbl, fill=col, font=f_state)
+                if is_act:
+                    self._draw_eq_bars(draw, W - 32, y1 - 8, frame_idx + idx, col, bars=4, max_h=11)
+                    # Animated shimmer line at very bottom of card
+                    span = W - 24
+                    sx = 8 + ((frame_idx * 24 + idx * 17) % max(1, span - 24))
+                    draw.line([(sx, y1 - 1), (sx + 24, y1 - 1)], fill=col, width=1)
+            else:
+                # 3..5 compact full-width rows: [spinner] [Full Name]   [Coding...]
+                mid_y = y0 + (y1 - y0) // 2
+                if is_act:
+                    self._draw_work_spinner(draw, 8, mid_y - 4, frame_idx + idx, col, size=8)
+                else:
+                    draw.rectangle([9, mid_y - 3, 14, mid_y + 2], fill=col)
+
+                # Measure status pill on right
+                sb = draw.textbbox((0, 0), disp_lbl, font=f_state)
+                sw = sb[2] - sb[0]
+                sh = sb[3] - sb[1]
+                pill_x0 = W - 8 - sw - 8
+                draw.rectangle([pill_x0, y0 + 3, W - 8, y1 - 3], fill=pill_bg)
+                draw.text((pill_x0 + 4, mid_y - sh // 2 - 1), disp_lbl, fill=col, font=f_state)
+
+                # Full name on left (uses all space up to status pill)
+                max_name_w = max(40, pill_x0 - 24)
+                nb = draw.textbbox((0, 0), full_name, font=f_name)
+                nh = nb[3] - nb[1]
+                draw.text((20, mid_y - nh // 2 - 1), _truncate_text(full_name, draw, f_name, max_name_w), fill=FG, font=f_name)
+
+                # Animated progress shimmer along bottom border of active row
+                if is_act:
+                    span = W - 18
+                    sx = 6 + ((frame_idx * 22 + idx * 19) % max(1, span - 22))
+                    draw.line([(sx, y1 - 1), (sx + 22, y1 - 1)], fill=col, width=1)
+
         return img
 
-    def render_frame(self, mode: str, metrics: dict[str, Any]) -> Image.Image:
-        """Render a 128x128 RGB PIL image for the given mode and metrics."""
+    def _render_agents(self, metrics: dict[str, Any]) -> Image.Image:
+        return self._render_agents_frame(metrics, frame_idx=0)
+
+    def render_frames(self, mode: str, metrics: dict[str, Any]) -> tuple[list[Image.Image], int, int, int]:
+        """Return (frames, width, height, speed_ms) for the given dashboard mode."""
         m = (mode or "auto").lower().strip()
         if m == "auto":
             fleet = metrics.get("agent_fleet") or {}
@@ -799,20 +914,29 @@ return ""
                 m = "overview"
 
         if m == "agents":
-            return self._render_agents(metrics)
+            frames = [self._render_agents_frame(metrics, frame_idx=i) for i in range(6)]
+            return frames, 160, 128, 180
         if m == "clock":
-            return self._render_clock(metrics)
+            return [self._render_clock(metrics)], 128, 128, 1000
         if m == "now_playing":
-            return self._render_now_playing(metrics)
-        return self._render_overview(metrics)
+            return [self._render_now_playing(metrics)], 128, 128, 1000
+        return [self._render_overview(metrics)], 128, 128, 1000
+
+    def render_frame(self, mode: str, metrics: dict[str, Any]) -> Image.Image:
+        """Render a single preview PIL image for the given mode and metrics."""
+        frames, _, _, _ = self.render_frames(mode, metrics)
+        return frames[0]
 
     # ------------------------------------------------------------------
     # Pushing & background loop
     # ------------------------------------------------------------------
-    def _send_image(self, img: Image.Image) -> tuple[bool, str | None]:
+    def _send_frames(self, frames: list[Image.Image], width: int, height: int, speed_ms: int) -> tuple[bool, str | None]:
         try:
-            raw = img.convert("RGB").resize((128, 128), Image.Resampling.NEAREST).tobytes("raw", "RGB")
-            payload = encode_zstd_payload([raw], size=128, speed=1000, level=12, window_log=17)
+            raws = [
+                img.convert("RGB").resize((width, height), Image.Resampling.NEAREST).tobytes("raw", "RGB")
+                for img in frames
+            ]
+            payload = encode_zstd_payload(raws, width=width, height=height, speed=speed_ms, level=12, window_log=17)
             transport = getattr(self.media_ctrl, "transport", None)
             if transport is None:
                 return False, "transport unavailable"
@@ -822,16 +946,19 @@ return ""
         except Exception as exc:
             return False, str(exc)
 
+    def _send_image(self, img: Image.Image) -> tuple[bool, str | None]:
+        return self._send_frames([img], img.width, img.height, 1000)
+
     def push_once(self, mode: str | None = None) -> dict[str, Any]:
-        """Collect metrics, render one frame, push to MiniToo, and return preview + status."""
+        """Collect metrics, render frame(s), push to MiniToo, and return preview + status."""
         use_mode = (mode or self._mode or "auto").lower().strip()
         if use_mode not in VALID_MODES:
             raise ValueError(f"mode must be one of {VALID_MODES}, got {mode!r}")
 
         metrics = self.collect_metrics()
-        img = self.render_frame(use_mode, metrics)
-        preview_b64 = _image_to_b64_png(img)
-        ok, err = self._send_image(img)
+        frames, w, h, speed_ms = self.render_frames(use_mode, metrics)
+        preview_b64 = _image_to_b64_png(frames[0])
+        ok, err = self._send_frames(frames, w, h, speed_ms)
         safe_metrics = _sanitize_metrics(metrics)
 
         if self._auto_notify and self.tools_ctrl is not None:
