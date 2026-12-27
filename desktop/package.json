@@ -1,0 +1,13 @@
+{
+  "name": "minitoo-hub-desktop",
+  "version": "1.0.0",
+  "description": "Electron Desktop Wrapper for Divoom MiniToo Hub",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^35.0.0"
+  }
+}

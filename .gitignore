@@ -9,6 +9,8 @@ dist/
 # Compiled macOS binaries & app bundles
 build/
 bridge/divoom-bridge
+desktop/node_modules/
+desktop/dist/
 
 # Local runtime state & macOS metadata
 .minitoo_hub_state.json

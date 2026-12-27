@@ -98,6 +98,19 @@ body {
   z-index: 30;
 }
 
+/* Electron macOS hiddenInset titlebar drag & traffic-light spacing */
+body.is-electron .topbar {
+  padding-left: 86px;
+  -webkit-app-region: drag;
+}
+body.is-electron .topbar button,
+body.is-electron .topbar input,
+body.is-electron .topbar select,
+body.is-electron .topbar a,
+body.is-electron .topbar label {
+  -webkit-app-region: no-drag;
+}
+
 .topbar-left, .topbar-right {
   display: flex;
   align-items: center;

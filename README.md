@@ -55,13 +55,19 @@ python3 -m venv .venv
 ```
 
 ### 2. Launch Control Center
-- **Option A — MenuBar App + Web Console**:
+- **Option A — Electron Desktop App (Standalone Window + Tray)**:
+  ```bash
+  cd desktop && npm install && npm start
+  ```
+  Opens a native dark macOS window (`hiddenInset` titlebar + menu-bar tray) and automatically manages the local Python backend on `127.0.0.1:8765`.
+
+- **Option B — Native Swift MenuBar App + Browser Web Console**:
   ```bash
   open "build/MiniToo Hub.app"
   ```
   Then open **http://127.0.0.1:8765** (or click `◈ MiniToo` in the menu bar).
 
-- **Option B — Web Console Server only**:
+- **Option C — Web Console Server only**:
   ```bash
   .venv/bin/python -m minitoo.server --port 8765
   ```
