@@ -71,7 +71,7 @@ def _scan_processes() -> list[tuple[int, float, str, str]]:
     """Return list of (pid, cpu_pct, comm, args_lower) from one fast `ps` call."""
     try:
         proc = subprocess.run(
-            ["ps", "-axo", "pid=,pcpu=,comm=,args="],
+            ["ps", "-axo", "pid=,pcpu=,args="],
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
             text=True,
@@ -82,7 +82,7 @@ def _scan_processes() -> list[tuple[int, float, str, str]]:
         return []
     out: list[tuple[int, float, str, str]] = []
     for line in proc.stdout.splitlines():
-        parts = line.strip().split(None, 3)
+        parts = line.strip().split(None, 2)
         if len(parts) < 3:
             continue
         try:
@@ -90,9 +90,10 @@ def _scan_processes() -> list[tuple[int, float, str, str]]:
             cpu = float(parts[1])
         except ValueError:
             continue
-        comm = parts[2]
-        args = (parts[3] if len(parts) > 3 else comm).lower()
-        out.append((pid, cpu, comm.lower(), args))
+        args_raw = parts[2]
+        first_tok = args_raw.split()[0] if args_raw else ""
+        comm = Path(first_tok).name.lower() if first_tok else ""
+        out.append((pid, cpu, comm, args_raw.lower()))
     return out
 
 
