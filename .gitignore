@@ -1,0 +1,16 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+dist/
+
+# Compiled macOS binaries & app bundles
+build/
+bridge/divoom-bridge
+
+# Local runtime state & macOS metadata
+.minitoo_hub_state.json
+.DS_Store
+*.log

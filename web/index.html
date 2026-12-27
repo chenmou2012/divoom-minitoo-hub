@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Divoom MiniToo Hub · 桌面控制台</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Hardware Status Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <svg class="brand-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <rect x="2" y="2" width="4" height="4" rx="0.8" fill="#ffb020"/>
+            <rect x="8" y="2" width="4" height="4" rx="0.8" fill="#ffb020" opacity="0.55"/>
+            <rect x="14" y="2" width="4" height="4" rx="0.8" fill="#2ce5a7"/>
+            <rect x="2" y="8" width="4" height="4" rx="0.8" fill="#ffb020" opacity="0.35"/>
+            <rect x="8" y="8" width="4" height="4" rx="0.8" fill="#ffb020"/>
+            <rect x="14" y="8" width="4" height="4" rx="0.8" fill="#ffb020" opacity="0.8"/>
+            <rect x="2" y="14" width="4" height="4" rx="0.8" fill="#2ce5a7" opacity="0.7"/>
+            <rect x="8" y="14" width="4" height="4" rx="0.8" fill="#ffb020" opacity="0.45"/>
+            <rect x="14" y="14" width="4" height="4" rx="0.8" fill="#ff5b6e"/>
+          </svg>
+          <span class="brand-name">MINITOO</span>
+          <span class="brand-sep">//</span>
+          <span class="brand-sub">HUB</span>
+        </div>
+
+        <div class="conn-pill" id="conn-pill">
+          <span class="led led-off" id="conn-led"></span>
+          <span class="conn-label" id="conn-label">未连接</span>
+          <span class="mono conn-mac" id="conn-mac">AUTO-DISCOVER</span>
+        </div>
+
+        <button class="btn btn-sm btn-accent" id="btn-connect" type="button">连接设备</button>
+      </div>
+
+      <div class="topbar-right">
+        <div class="quick-ctrl">
+          <span class="qc-label">亮度</span>
+          <input type="range" id="quick-bright" min="0" max="100" value="80" class="slider slider-amber slider-sm" />
+          <span class="mono qc-val" id="quick-bright-val">80%</span>
+        </div>
+
+        <button class="btn btn-sm btn-toggle is-on" id="btn-quick-screen" type="button" title="切换屏幕开关">
+          <span class="led led-mint" id="quick-screen-led"></span>
+          <span id="quick-screen-text">屏幕开</span>
+        </button>
+
+        <button class="btn btn-sm" id="btn-quick-sync-time" type="button" title="同步 Mac 系统时间到设备">
+          <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/></svg>
+          <span>对时</span>
+        </button>
+
+        <button class="btn btn-sm" id="btn-toggle-logs" type="button" title="展开/收起实时协议日志">
+          <span class="mono">TX/RX</span>
+          <span class="badge" id="log-count-badge">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Body: Left Rail + Content -->
+    <div class="workspace">
+      <nav class="sidebar" aria-label="功能模块导航">
+        <div class="sidebar-group-title">模块控制台</div>
+
+        <button class="nav-item active" data-tab="visual" type="button">
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6">
+            <rect x="2.5" y="3.5" width="15" height="11" rx="1.8"/>
+            <path d="M7 17h6M10 14.5V17"/>
+            <circle cx="7" cy="8" r="1.2" fill="currentColor" stroke="none"/>
+            <path d="M4.5 12.5l3.5-3 2.5 2 2-1.8 3 2.8"/>
+          </svg>
+          <span class="nav-text">视觉与屏显</span>
+          <span class="nav-tag mono">#1–8</span>
+        </button>
+
+        <button class="nav-item" data-tab="tools" type="button">
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M4 5.5h12a1.5 1.5 0 0 1 1.5 1.5v5.5a1.5 1.5 0 0 1-1.5 1.5H9l-3.5 3v-3H4A1.5 1.5 0 0 1 2.5 12.5V7A1.5 1.5 0 0 1 4 5.5z"/>
+            <path d="M6.5 9.5h7M6.5 11.8h4"/>
+          </svg>
+          <span class="nav-text">工具与通知</span>
+          <span class="nav-tag mono">#10–16</span>
+        </button>
+
+        <button class="nav-item" data-tab="arcade" type="button">
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6">
+            <rect x="2.5" y="5.5" width="15" height="9" rx="3.5"/>
+            <path d="M6.5 8v4M4.5 10h4"/>
+            <circle cx="13" cy="9" r="0.9" fill="currentColor" stroke="none"/>
+            <circle cx="15" cy="11" r="0.9" fill="currentColor" stroke="none"/>
+          </svg>
+          <span class="nav-text">复古游戏机</span>
+          <span class="nav-tag mono">#17</span>
+        </button>
+
+        <button class="nav-item" data-tab="schedules" type="button">
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="10" cy="10.5" r="6.5"/>
+            <path d="M10 7v3.8l2.5 1.5M5.5 3.5l-2 2M14.5 3.5l2 2"/>
+          </svg>
+          <span class="nav-text">番茄钟与日程</span>
+          <span class="nav-tag mono">#18–21</span>
+        </button>
+
+        <button class="nav-item" data-tab="audio" type="button">
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M4 13v-2M7.5 16V4M11 14V6M14.5 12V8M18 11v-2"/>
+          </svg>
+          <span class="nav-text">音频与混音台</span>
+          <span class="nav-tag mono">#22–25</span>
+        </button>
+
+        <button class="nav-item" data-tab="companion" type="button">
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6">
+            <rect x="2.5" y="3" width="15" height="10.5" rx="1.6"/>
+            <path d="M6.5 16.5h7M10 13.5v3"/>
+            <path d="M5.5 9.5l2-2 2 1.8 2.5-3 2.5 3.2"/>
+          </svg>
+          <span class="nav-text">Mac 副屏 &amp; AI</span>
+          <span class="nav-tag mono">MAC</span>
+        </button>
+
+        <button class="nav-item" data-tab="settings" type="button">
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="10" cy="10" r="2.6"/>
+            <path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4"/>
+          </svg>
+          <span class="nav-text">系统设置与日志</span>
+          <span class="nav-tag mono">#28</span>
+        </button>
+
+        <div class="sidebar-footer">
+          <div class="hw-spec">
+            <span>PANEL</span><span class="mono">128 × 128</span>
+          </div>
+          <div class="hw-spec">
+            <span>PROTO</span><span class="mono">RFCOMM CH1</span>
+          </div>
+          <div class="hw-spec">
+            <span>STATE</span><span class="mono" id="sidebar-state">IDLE</span>
+          </div>
+        </div>
+      </nav>
+
+      <!-- Main Panels -->
+      <main class="main-content" id="main-content">
+
+        <!-- ==================== TAB 1: 视觉与屏显 ==================== -->
+        <section class="panel-view active" id="tab-visual">
+          <div class="page-header">
+            <div>
+              <h1>视觉与屏显</h1>
+              <p class="page-desc">统一媒体推送（128×128 静态图 / GIF / 开机画面 / 相册 / 本地 EQ）、歌词模式、天气推送与表盘控制</p>
+            </div>
+            <div class="header-badges">
+              <span class="chip mono">0x8B / 0x8F</span>
+              <span class="chip mono">0x5F Weather</span>
+              <span class="chip mono">0x01 JSON</span>
+            </div>
+          </div>
+
+          <div class="grid grid-2">
+            <!-- Media Uploader (Span 2) -->
+            <article class="card span-2">
+              <div class="card-head">
+                <div class="card-title">
+                  <span class="dot dot-amber"></span>
+                  <h2>统一媒体上传与推屏</h2>
+                  <span class="tag mono">#1 #2 #3 #7</span>
+                </div>
+                <div class="card-actions">
+                  <label class="inline-check">
+                    <input type="checkbox" id="media-grid-toggle" checked />
+                    <span>像素网格</span>
+                  </label>
+                  <button class="btn btn-sm btn-ghost" id="btn-photo-cancel" type="button">取消推图</button>
+                </div>
+              </div>
+
+              <div class="media-layout">
+                <!-- Left: 128x128 Pixel Preview Bay -->
+                <div class="preview-bay">
+                  <div class="pixel-stage" id="media-stage">
+                    <canvas id="media-preview-canvas" width="128" height="128"></canvas>
+                    <div class="pixel-grid-overlay" id="media-grid-overlay"></div>
+                    <div class="drop-hint" id="media-drop-hint">
+                      <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M12 16V4M7 9l5-5 5 5"/>
+                        <path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>
+                      </svg>
+                      <span>拖拽图片 / GIF 到此处</span>
+                      <small>或点击选择本地文件</small>
+                    </div>
+                    <input type="file" id="media-file-input" accept="image/*,.gif,.webp,.png,.jpg,.jpeg" hidden />
+                  </div>
+                  <div class="preview-meta mono" id="media-file-meta">尚未选择文件 · 128×128 PX</div>
+                  <div class="preview-btn-row">
+                    <button class="btn btn-sm" id="btn-pick-media" type="button">选择文件</button>
+                    <button class="btn btn-sm btn-ghost" id="btn-clear-media" type="button">清空</button>
+                  </div>
+                </div>
+
+                <!-- Right: Target & Encoding Controls -->
+                <div class="media-controls">
+                  <div class="field">
+                    <label class="field-label">推送目标</label>
+                    <div class="radio-keys" id="media-target-group">
+                      <label class="radio-key active">
+                        <input type="radio" name="media-target" value="live" checked />
+                        <span class="rk-title">实时屏幕</span>
+                        <span class="rk-sub mono">#1 · 0x8B</span>
+                      </label>
+                      <label class="radio-key">
+                        <input type="radio" name="media-target" value="boot" />
+                        <span class="rk-title">开机画面</span>
+                        <span class="rk-sub mono">#2 · BOOT</span>
+                      </label>
+                      <label class="radio-key">
+                        <input type="radio" name="media-target" value="photo" />
+                        <span class="rk-title">相册推图</span>
+                        <span class="rk-sub mono">#3 · 0x8F</span>
+                      </label>
+                      <label class="radio-key">
+                        <input type="radio" name="media-target" value="eq" />
+                        <span class="rk-title">本地 EQ</span>
+                        <span class="rk-sub mono">#7 · 0xBE</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="form-grid-3">
+                    <div class="field">
+                      <label class="field-label" for="media-codec">编码格式</label>
+                      <select id="media-codec" class="input">
+                        <option value="zstd" selected>ZSTD (0x25 高清无损)</option>
+                        <option value="jpeg">JPEG (0x1F 兼容快推)</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label class="field-label" for="media-size">像素尺寸</label>
+                      <select id="media-size" class="input mono">
+                        <option value="128" selected>128 × 128</option>
+                        <option value="64">64 × 64</option>
+                        <option value="32">32 × 32</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label class="field-label" for="media-posterize">色阶量化 (bits)</label>
+                      <select id="media-posterize" class="input mono">
+                        <option value="0" selected>关闭 (原色 8-bit)</option>
+                        <option value="6">6-bit (64色阶)</option>
+                        <option value="5">5-bit (32色阶)</option>
+                        <option value="4">4-bit (16色阶/复古)</option>
+                        <option value="3">3-bit (8色阶/像素)</option>
+                        <option value="2">2-bit (4色阶/极简)</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label class="field-label" for="media-fps">帧率 (FPS)</label>
+                      <input type="number" id="media-fps" class="input mono" value="10" min="1" max="30" />
+                    </div>
+                    <div class="field">
+                      <label class="field-label" for="media-max-frames">最大帧数</label>
+                      <input type="number" id="media-max-frames" class="input mono" value="48" min="1" max="92" />
+                    </div>
+                    <div class="field">
+                      <label class="field-label" for="media-speed">帧间隔 / 速度 (ms)</label>
+                      <input type="number" id="media-speed" class="input mono" value="100" min="20" max="2000" step="10" />
+                    </div>
+                  </div>
+
+                  <div class="btn-row">
+                    <button class="btn btn-accent" id="btn-media-upload" type="button">推送到 MiniToo</button>
+                    <div class="inline-group">
+                      <input type="number" id="gif-speed-input" class="input input-sm mono" style="width:92px" value="100" min="10" max="2000" step="10" title="GIF 播放速度 ms" />
+                      <button class="btn btn-sm" id="btn-gif-speed" type="button">实时改速</button>
+                    </div>
+                    <span class="mono muted-text" id="media-upload-status"></span>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Lyric Mode (#4) -->
+            <article class="card">
+              <div class="card-head">
+                <div class="card-title">
+                  <span class="dot dot-mint"></span>
+                  <h2>歌词显示模式</h2>
+                  <span class="tag mono">#4</span>
+                </div>
+                <div class="card-actions">
+                  <button class="btn btn-sm" id="btn-lyric-get" type="button">读取配置</button>
+                  <button class="btn btn-sm btn-accent" id="btn-lyric-enter" type="button">进入歌词</button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label class="field-label">背景样式 (0–20 · MiniToo 专属 21 款)</label>
+                <div class="swatch-grid" id="lyric-bg-grid"></div>
+              </div>
+
+              <div class="field">
+                <label class="field-label">文字动效 (0–5)</label>
+                <div class="chip-group" id="lyric-effect-group"></div>
+              </div>
+
+              <div class="btn-row">
+                <button class="btn btn-sm btn-mint" id="btn-lyric-apply" type="button">应用歌词配置</button>
+                <span class="mono muted-text" id="lyric-status">当前: BG 0 / 特效 0</span>
+              </div>
+            </article>
+
+            <!-- Weather (#5) -->
+            <article class="card">
+              <div class="card-head">
+                <div class="card-title">
+                  <span class="dot dot-amber"></span>
+                  <h2>天气数据推送</h2>
+                  <span class="tag mono">#5 · 0x5F</span>
+                </div>
+              </div>
+
+              <div class="field">
+                <label class="field-label">城市自动获取（Open-Meteo · 零云端依赖）</label>
+                <div class="input-action-row">
+                  <input type="text" id="weather-city" class="input" placeholder="如：Shanghai / Beijing / Tokyo / London" value="Shanghai" />
+                  <button class="btn btn-accent" id="btn-weather-auto" type="button">拉取并推送</button>
+                </div>
+              </div>
+
+              <div class="divider"><span>或手动推送</span></div>
+
+              <div class="field">
+                <div class="field-label-row">
+                  <label class="field-label" for="weather-temp">温度 (°C)</label>
+                  <span class="mono val-amber" id="weather-temp-val">22°C</span>
+                </div>
+                <div class="input-action-row">
+                  <input type="range" id="weather-temp-slider" min="-40" max="50" value="22" class="slider slider-amber" />
+                  <input type="number" id="weather-temp" class="input input-sm mono" style="width:78px" min="-40" max="50" value="22" />
+                </div>
+              </div>
+
+              <div class="field">
+                <label class="field-label">天气图标 (1–9 日间 / 10–18 夜间)</label>
+                <div class="weather-grid" id="weather-icon-grid"></div>
+              </div>
+
+              <div class="btn-row">
+                <button class="btn btn-sm btn-mint" id="btn-weather-send" type="button">手动推送天气</button>
+                <span class="mono muted-text" id="weather-status">代码: 1 (晴·日)</span>
+              </div>
+            </article>
+
+            <!-- EQ & Clock (#7, #8) -->
+            <article class="card span-2">
+              <div class="card-head">
+                <div class="card-title">
+                  <span class="dot dot-mint"></span>
+                  <h2>EQ 频谱与表盘时钟</h2>
+                  <span class="tag mono">#7 #8</span>
+                </div>
+              </div>
+
+              <div class="grid grid-2-tight">
+                <div>
+                  <div class="field">
+                    <label class="field-label">内置 EQ 频谱位置 (0–11)</label>
+                    <div class="eq-grid" id="eq-pos-grid"></div>
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="eq-time-sec">EQ 轮播时长 (秒)</label>
+                    <div class="input-action-row">
+                      <input type="number" id="eq-time-sec" class="input mono" value="30" min="1" max="3600" />
+                      <button class="btn btn-sm" id="btn-eq-time" type="button">设置时长</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="form-grid-2">
+                    <div class="field">
+                      <label class="field-label" for="clock-id-input">表盘 ClockId</label>
+                      <div class="input-action-row">
+                        <input type="number" id="clock-id-input" class="input mono" value="0" min="0" />
+                        <button class="btn btn-sm btn-accent" id="btn-clock-select" type="button">切换表盘</button>
+                      </div>
+                    </div>
+                    <div class="field">
+                      <label class="field-label">开机默认表盘</label>
+                      <div class="input-action-row">
+                        <select id="clock-startup-onoff" class="input">
+                          <option value="1">启用</option>
+                          <option value="0">关闭</option>
+                        </select>
+                        <button class="btn btn-sm" id="btn-clock-startup" type="button">应用开机表盘</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="form-grid-2">
+                    <div class="field">
+                      <label class="field-label" for="clock-style-id">像素边框 StyleId</label>
+                      <input type="number" id="clock-style-id" class="input mono" value="0" min="0" />
+                    </div>
+                    <div class="field">
+                      <label class="field-label" for="clock-style-img">边框图片 ImageId (可选)</label>
+                      <div class="input-action-row">
+                        <input type="text" id="clock-style-img" class="input mono" placeholder="留空默认" />
+                        <button class="btn btn-sm" id="btn-clock-style" type="button">设置边框</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 2: 工具与通知 ==================== -->
+        <section class="panel-view" id="tab-tools">
+          <div class="page-header">
+            <div>
+              <h1>工具与通知</h1>
+              <p class="page-desc">即时通知弹窗、秒表、倒计时、记分板、噪声分贝仪、9 组硬件定时开关机与延时关机</p>
+            </div>
+            <div class="header-badges">
+              <span class="chip mono">0x50 ANCS</span>
+              <span class="chip mono">0x71 / 0x72</span>
+              <span class="chip mono">0x1F Power</span>
+            </div>
+          </div>
+
+          <div class="grid grid-2">
+            <!-- Notification Popup (#10) -->
+            <article class="card span-2">
+              <div class="card-head">
+                <div class="card-title">
+                  <span class="dot dot-amber"></span>
+                  <h2>即时通知弹窗</h2>
+                  <span class="tag mono">#10 · 0x50</span>
+                </div>
+                <div class="card-actions">
+                  <button class="btn btn-sm btn-ghost" id="btn-notify-reset" type="button">重置屏幕通知</button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label class="field-label">选择应用图标 (0–23)</label>
+                <div class="icon-chip-grid" id="notify-icon-grid"></div>
+              </div>
+
+              <div class="notify-send-bar">
+                <div class="field flex-1">
+                  <label class="field-label" for="notify-text">通知内容（UTF-8，自动安全截断 ≤128 字节）</label>
+                  <textarea id="notify-text" class="input textarea" rows="2" placeholder="输入要弹到 MiniToo 屏幕上的消息，例如：编译完成！"></textarea>
+                </div>
+                <div class="notify-actions">
+                  <button class="btn btn-accent btn-lg" id="btn-notify-send" type="button">发送通知</button>
+                  <div class="color-mini-row">
+                    <label class="mono muted-text" for="notify-color-picker">图标色</label>
+                    <input type="color" id="notify-color-picker" value="#ffb020" class="color-input" />
+                    <button class="btn btn-xs" id="btn-notify-color" type="button">着色</button>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Stopwatch (#11) -->
+            <article class="card">
+              <div class="card-head">
+                <div class="card-title">
+                  <span class="dot dot-mint"></span>
+                  <h2>秒表</h2>
+                  <span class="tag mono">#11</span>
+                </div>
+                <button class="btn btn-xs" id="btn-sw-get" type="button">读取</button>
+              </div>
+              <div class="readout-well">
+                <span class="readout-label">STATUS</span>
+                <span class="readout-big mono" id="sw-readout">待机 / STOP</span>
+              </div>
+              <div class="btn-row">
+                <button class="btn btn-mint flex-1" data-sw="1" type="button">开始</button>
+                <button class="btn flex-1" data-sw="0" type="button">暂停</button>
+                <button class="btn btn-danger flex-1" data-sw="2" type="button">复位</button>
+              </div>
+            </article>
+
+            <!-- Countdown (#12) -->
+            <article class="card">
+              <div class="card-head">
+                <div class="card-title">
+                  <span class="dot dot-amber"></span>
+                  <h2>倒计时</h2>
+                  <span class="tag mono">#12</span>
+                </div>
+                <button class="btn btn-xs" id="btn-cd-get" type="button">读取</button>
+              </div>
+              <div class="countdown-inputs">
+                <div class="time-spinner">
+                  <input type="number" id="cd-min" class="input readout-input mono" value="5" min="0" max="99" />
+                  <span class="time-unit">分</span>
+                </div>
+                <span class="time-colon mono">:</span>
+                <div class="time-spinner">
+                  <input type="number" id="cd-sec" class="input readout-input mono" value="0" min="0" max="59" />
+                  <span class="time-unit">秒</span>
+                </div>
+              </div>
+              <div class="chip-group compact">
+                <button class="chip-btn" data-cd-preset="60" type="button">1m</button>
+                <button class="chip-btn" data-cd-preset="180" type="button">3m</button>
+                <button class="chip-btn" data-cd-preset="300" type="button">5m</button>
+                <button class="chip-btn" data-cd-preset="600" type="button">10m</button>
+                <button class="chip-btn" data-cd-preset="1500" type="button">25m</button>
+              </div>
+              <div class="btn-row">
+                <button class="btn btn-accent flex-1" id="btn-cd-start" type="button">启动倒计时</button>
+                <button class="btn flex-1" id="btn-cd-stop" type="button">停止</button>
+              </div>
+            </article>
+
+            <!-- Scoreboard (#13) -->
+            <article class="card">
+              <div class="card-head">
+                <div class="card-title">
+                  <span class="dot dot-coral"></span>
+                  <h2>红蓝记分板</h2>
+                  <span class="tag mono">#13</span>
+                </div>
+                <div class="card-actions">
+                  <label class="inline-check">
+                    <input type="checkbox" id="sb-onoff" checked />
+                    <span>显示</span>
+                  </label>
+                  <button class="btn btn-xs" id="btn-sb-get" type="button">读取</button>
+                </div>
+              </div>
+              <div class="scoreboard-deck">
+                <div class="score-side score-red">
+                  <span class="score-team">RED · 红方</span>
+                  <div class="score-num mono" id="sb-red-val">0</div>
+                  <div class="score-btns">
+                    <button class="btn btn-xs" data-sb="red:-1" type="button">-1</button>
+                    <button class="btn btn-xs btn-danger" data-sb="red:+1" type="button">+1</button>
+                    <button class="btn btn-xs" data-sb="red:+5" type="button">+5</button>
+                  </div>
+                </div>
+                <div class="score-vs mono">VS</div>
+                <div class="score-side score-blue">
+                  <span class="score-team">BLUE · 蓝方</span>
+                  <div class="score-num mono" id="sb-blue-val">0</div>
+                  <div class="score-btns">
+                    <button class="btn btn-xs" data-sb="blue:-1" type="button">-1</button>
+                    <button class="btn btn-xs btn-blue" data-sb="blue:+1" type="button">+1</button>
+                    <button class="btn btn-xs" data-sb="blue:+5" type="button">+5</button>
+                  </div>
+                </div>
+              </div>
+              <div class="btn-row">
+                <button class="btn btn-accent flex-1" id="btn-sb-sync" type="button">同步到设备</button>
+                <button class="btn" id="btn-sb-reset" type="button">清零</button>
+              </div>
+            </article>
+
+            <!-- Noise Meter (#14) & Delay Power Off (#16) -->
+            <article class="card">
+              <div class="card-head">
+                <div class="card-title">
+                  <span class="dot dot-mint"></span>
+                  <h2>噪声分贝仪 &amp; 延时关机</h2>
+                  <span class="tag mono">#14 #16</span>
+                </div>
+              </div>
+
+              <div class="sub-block">
+                <div class="sub-block-head">
+                  <span class="field-label">环境分贝检测仪 (#14)</span>
+                  <span class="mono muted-text" id="noise-status">状态未知</span>
+                </div>
+                <div class="btn-row">
+                  <button class="btn btn-mint flex-1" id="btn-noise-on" type="button">开启分贝仪</button>
+                  <button class="btn flex-1" id="btn-noise-off" type="button">关闭分贝仪</button>
+                  <button class="btn btn-sm btn-ghost" id="btn-noise-get" type="button">读取</button>
+                </div>
+              </div>
+
+              <div class="divider"><span>延时关机 (#16)</span></div>
+
+              <div class="sub-block">
+                <div class="sub-block-head">
+                  <span class="field-label">倒计时自动关机</span>
+                  <button class="btn btn-xs" id="btn-delay-get" type="button">读取剩余</button>
+                </div>
+                <div class="chip-group" id="delay-power-chips">
+                  <button class="chip-btn active" data-delay="0" type="button">关</button>
+                  <button class="chip-btn" data-delay="900" type="button">15m</button>
+                  <button class="chip-btn" data-delay="1800" type="button">30m</button>
+                  <button class="chip-btn" data-delay="3600" type="button">60m</button>
+                  <button class="chip-btn" data-delay="5400" type="button">90m</button>
+                  <button class="chip-btn" data-delay="7200" type="button">120m</button>
+                </div>
+                <div class="mono muted-text" id="delay-status" style="margin-top:8px">当前: 关闭</div>
+              </div>
+            </article>
+
+            <!-- 9-Slot Power On/Off Schedule (#15) -->
+            <article class="card span-2">
+              <div class="card-head">
+                <div class="card-title">
+                  <span class="dot dot-amber"></span>
+                  <h2>9 组硬件定时开关机</h2>
+                  <span class="tag mono">#15 · 0x1F</span>
+                </div>
+                <button class="btn btn-sm" id="btn-power-refresh" type="button">刷新全部 9 组</button>
+              </div>
+
+              <div class="table-wrap">
+                <table class="hw-table">
+                  <thead>
+                    <tr>
+                      <th>槽位</th>
+                      <th>启用</th>
+                      <th>动作</th>
+                      <th>时间</th>
+                      <th>重复周期 (日-六)</th>
+                      <th>灯光色</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="power-schedule-tbody"></tbody>
+                </table>
+              </div>
+
+              <!-- Inline Slot Editor -->
+              <div class="slot-editor" id="power-slot-editor" hidden>
+                <div class="slot-editor-head">
+                  <span class="mono val-amber" id="pe-title">编辑槽位 #0</span>
+                  <button class="btn btn-xs btn-ghost" id="pe-cancel" type="button">收起</button>
+                </div>
+                <div class="slot-editor-grid">
+                  <label class="inline-check">
+                    <input type="checkbox" id="pe-enable" />
+                    <span>启用此槽位</span>
+                  </label>
+                  <select id="pe-mode" class="input input-sm">
+                    <option value="1">开机 (ON)</option>
+                    <option value="0">关机 (OFF)</option>
+                  </select>
+                  <input type="time" id="pe-time" class="input input-sm mono" value="08:00" />
+                  <input type="color" id="pe-color" value="#ffb020" class="color-input" title="RGB 指示色" />
+                  <div class="week-chips" id="pe-week-chips">
+                    <button type="button" class="wk-chip" data-bit="0">日</button>
+                    <button type="button" class="wk-chip" data-bit="1">一</button>
+                    <button type="button" class="wk-chip" data-bit="2">二</button>
+                    <button type="button" class="wk-chip" data-bit="3">三</button>
+                    <button type="button" class="wk-chip" data-bit="4">四</button>
+                    <button type="button" class="wk-chip" data-bit="5">五</button>
+                    <button type="button" class="wk-chip" data-bit="6">六</button>
+                  </div>
+                  <button class="btn btn-sm btn-accent" id="pe-save" type="button">写入设备</button>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 3: 复古游戏机 ==================== -->
+        <section class="panel-view" id="tab-arcade">
+          <div class="page-header">
+            <div>
+              <h1>复古游戏机</h1>
+              <p class="page-desc">GameTypeV5 15 款内置像素游戏 · 支持实时 Mac 物理键盘直连操控（按下/抬起成对下发）</p>
+            </div>
+            <div class="header-badges">
+              <span class="chip chip-mint" id="arcade-kbd-badge">
+                <span class="led led-mint"></span> 键盘直连待命
+              </span>
+              <span class="chip mono">0xA0 / 0x17 / 0x21 / 0x88</span>
+            </div>
+          </div>
+
+          <div class="arcade-layout">
+            <!-- Game Selector Grid -->
+            <article class="card">
+              <div class="card-head">
+                <div class="card-title">
+                  <span class="dot dot-amber"></span>
+                  <h2>选择内置游戏 (1–15)</h2>
+                </div>
+                <div class="card-actions">
+                  <button class="btn btn-sm btn-accent" id="btn-game-enter" type="button">进入游戏</button>
+                  <button class="btn btn-sm btn-danger" id="btn-game-exit" type="button">退出游戏</button>
+                </div>
+              </div>
+              <div class="game-grid" id="game-grid"></div>
+            </article>
+
+            <!-- Tactile Console Deck -->
+            <article class="card console-deck-card">
+              <div class="console-header">
+                <div>
+                  <div class="mono console-title">MINITOO POCKET DECK</div>
+                  <div class="muted-text" id="active-game-label">已选择: #6 贪吃蛇 (Snake)</div>
+                </div>
+                <span class="mono key-event-readout" id="last-key-readout">KEY: --</span>
+              </div>
+
+              <div class="gamepad">
+                <!-- D-Pad -->
+                <div class="dpad" aria-label="方向键">
+                  <button type="button" class="dpad-btn dpad-up" data-game-key="3" title="上 (W / ↑)">
+                    <span>▲</span><small>W</small>
+                  </button>
+                  <button type="button" class="dpad-btn dpad-left" data-game-key="1" title="左 (A / ←)">
+                    <span>◀</span><small>A</small>
+                  </button>
+                  <div class="dpad-center"></div>
+                  <button type="button" class="dpad-btn dpad-right" data-game-key="2" title="右 (D / →)">
+                    <span>▶</span><small>D</small>
+                  </button>
+                  <button type="button" class="dpad-btn dpad-down" data-game-key="4" title="下 (S / ↓)">
+                    <span>▼</span><small>S</small>
+                  </button>
+                </div>
+
+                <!-- Center Meta Keys -->
+                <div class="pad-center-keys">
+                  <button type="button" class="pill-key" id="btn-game-start" data-game-action="start" title="开始 / 摇一摇 (Enter)">
+                    START / 摇一摇
+                  </button>
+                  <button type="button" class="pill-key pill-exit" id="btn-pad-exit" title="退出游戏 (Esc)">
+                    EXIT 退出
+                  </button>
+                </div>
+
+                <!-- Action Button -->
+                <div class="pad-action-area">
+                  <button type="button" class="action-btn-a" data-game-key="5" title="动作 / 旋转 (Space / J)">
+                    <span class="action-letter">A</span>
+                    <span class="action-sub">旋转 / 确认</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="kbd-legend">
+                <span><kbd>↑↓←→</kbd> / <kbd>WASD</kbd> 移动</span>
+                <span><kbd>Space</kbd> / <kbd>J</kbd> A 键/旋转</span>
+                <span><kbd>Enter</kbd> START / 摇一摇</span>
+                <span><kbd>Esc</kbd> 退出游戏</span>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 4: 番茄钟与日程 ==================== -->
+        <section class="panel-view" id="tab-schedules">
+          <div class="page-header">
+            <div>
+              <h1>番茄钟与日程</h1>
+              <p class="page-desc">本地持久化管理并双向同步到 MiniToo（响应设备主动拉取 `GetList` / `Get` / `GetPlan`）</p>
+            </div>
+            <div class="header-badges">
+              <button class="btn btn-sm" id="btn-sched-refresh" type="button">刷新全部</button>
+              <button class="btn btn-sm btn-accent" id="btn-sched-sync" type="button">同步当前到设备</button>
+            </div>
+          </div>
+
+          <div class="subtab-bar" id="sched-subtabs">
+            <button class="subtab active" data-subtab="tomato" type="button">番茄钟 <span class="mono" id="cnt-tomato">0</span></button>
+            <button class="subtab" data-subtab="alarm" type="button">闹钟 <span class="mono" id="cnt-alarm">0</span></button>
+            <button class="subtab" data-subtab="planner" type="button">每日日程 <span class="mono" id="cnt-planner">0</span></button>
+            <button class="subtab" data-subtab="memorial" type="button">纪念日 <span class="mono" id="cnt-memorial">0</span></button>
+          </div>
+
+          <!-- Tomato Panel -->
+          <div class="subtab-panel active" id="sched-tomato">
+            <div class="grid grid-2">
+              <article class="card">
+                <div class="card-head"><div class="card-title"><span class="dot dot-coral"></span><h2>新建番茄钟</h2></div></div>
+                <div class="field"><label class="field-label">名称</label><input type="text" id="tom-name" class="input" placeholder="深度工作 / 读书" value="专注任务" /></div>
+                <div class="form-grid-3">
+                  <div class="field"><label class="field-label">专注 (分)</label><input type="number" id="tom-work" class="input mono" value="25" min="1" max="120" /></div>
+                  <div class="field"><label class="field-label">短休 (分)</label><input type="number" id="tom-short" class="input mono" value="5" min="1" max="60" /></div>
+                  <div class="field"><label class="field-label">长休 (分)</label><input type="number" id="tom-long" class="input mono" value="15" min="1" max="90" /></div>
+                </div>
+                <div class="form-grid-2">
+                  <div class="field"><label class="field-label">提示音开关</label><select id="tom-sound" class="input"><option value="1">开启</option><option value="0">静音</option></select></div>
+                  <div class="field"><label class="field-label">音量 (0–100)</label><input type="number" id="tom-vol" class="input mono" value="60" min="0" max="100" /></div>
+                </div>
+                <button class="btn btn-accent" id="btn-tom-add" type="button">添加番茄钟</button>
+              </article>
+              <article class="card">
+                <div class="card-head"><div class="card-title"><h2>番茄钟列表</h2></div></div>
+                <div class="item-list" id="list-tomato"></div>
+              </article>
+            </div>
+          </div>
+
+          <!-- Alarm Panel -->
+          <div class="subtab-panel" id="sched-alarm">
+            <div class="grid grid-2">
+              <article class="card">
+                <div class="card-head"><div class="card-title"><span class="dot dot-amber"></span><h2>新建闹钟</h2></div></div>
+                <div class="field"><label class="field-label">闹钟名称</label><input type="text" id="alm-name" class="input" placeholder="起床 / 站立活动" value="早起闹钟" /></div>
+                <div class="form-grid-2">
+                  <div class="field"><label class="field-label">时间</label><input type="time" id="alm-time" class="input mono" value="07:30" /></div>
+                  <div class="field"><label class="field-label">音量 (0–100)</label><input type="number" id="alm-vol" class="input mono" value="70" min="0" max="100" /></div>
+                </div>
+                <div class="field">
+                  <label class="field-label">重复日 (周日..周六)</label>
+                  <div class="week-chips" id="alm-week-chips">
+                    <button type="button" class="wk-chip" data-idx="0">日</button>
+                    <button type="button" class="wk-chip active" data-idx="1">一</button>
+                    <button type="button" class="wk-chip active" data-idx="2">二</button>
+                    <button type="button" class="wk-chip active" data-idx="3">三</button>
+                    <button type="button" class="wk-chip active" data-idx="4">四</button>
+                    <button type="button" class="wk-chip active" data-idx="5">五</button>
+                    <button type="button" class="wk-chip" data-idx="6">六</button>
+                  </div>
+                </div>
+                <button class="btn btn-accent" id="btn-alm-add" type="button">添加闹钟</button>
+              </article>
+              <article class="card">
+                <div class="card-head"><div class="card-title"><h2>闹钟列表</h2></div></div>
+                <div class="item-list" id="list-alarm"></div>
+              </article>
+            </div>
+          </div>
+
+          <!-- Planner Panel -->
+          <div class="subtab-panel" id="sched-planner">
+            <div class="grid grid-2">
+              <article class="card">
+                <div class="card-head"><div class="card-title"><span class="dot dot-mint"></span><h2>新建每日日程</h2></div></div>
+                <div class="form-grid-2">
+                  <div class="field"><label class="field-label">开始时间</label><input type="time" id="pln-start" class="input mono" value="09:00" /></div>
+                  <div class="field"><label class="field-label">结束时间</label><input type="time" id="pln-end" class="input mono" value="10:30" /></div>
+                </div>
+                <div class="form-grid-2">
+                  <div class="field"><label class="field-label">时钟/类型 ID</label><input type="number" id="pln-clock" class="input mono" value="0" min="0" /></div>
+                  <div class="field"><label class="field-label">语音提示</label><select id="pln-voice" class="input"><option value="0">关闭</option><option value="1">开启</option></select></div>
+                </div>
+                <div class="field">
+                  <label class="field-label">重复日</label>
+                  <div class="week-chips" id="pln-week-chips">
+                    <button type="button" class="wk-chip" data-idx="0">日</button>
+                    <button type="button" class="wk-chip active" data-idx="1">一</button>
+                    <button type="button" class="wk-chip active" data-idx="2">二</button>
+                    <button type="button" class="wk-chip active" data-idx="3">三</button>
+                    <button type="button" class="wk-chip active" data-idx="4">四</button>
+                    <button type="button" class="wk-chip active" data-idx="5">五</button>
+                    <button type="button" class="wk-chip" data-idx="6">六</button>
+                  </div>
+                </div>
+                <button class="btn btn-accent" id="btn-pln-add" type="button">添加日程</button>
+              </article>
+              <article class="card">
+                <div class="card-head"><div class="card-title"><h2>每日日程列表</h2></div></div>
+                <div class="item-list" id="list-planner"></div>
+              </article>
+            </div>
+          </div>
+
+          <!-- Memorial Panel -->
+          <div class="subtab-panel" id="sched-memorial">
+            <div class="grid grid-2">
+              <article class="card">
+                <div class="card-head"><div class="card-title"><span class="dot dot-amber"></span><h2>新建纪念日</h2></div></div>
+                <div class="field"><label class="field-label">纪念日名称</label><input type="text" id="mem-name" class="input" placeholder="生日 / 周年纪念" value="重要日子" /></div>
+                <div class="form-grid-2">
+                  <div class="field"><label class="field-label">日期</label><input type="date" id="mem-date" class="input mono" /></div>
+                  <div class="field"><label class="field-label">提醒时间</label><input type="time" id="mem-time" class="input mono" value="09:00" /></div>
+                </div>
+                <button class="btn btn-accent" id="btn-mem-add" type="button">添加纪念日</button>
+              </article>
+              <article class="card">
+                <div class="card-head"><div class="card-title"><h2>纪念日列表</h2></div></div>
+                <div class="item-list" id="list-memorial"></div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 5: 音频与混音台 ==================== -->
+        <section class="panel-view" id="tab-audio">
+          <div class="page-header">
+            <div>
+              <h1>音频与混音台</h1>
+              <p class="page-desc">音源切换与主控、TF/SD 卡曲目播控、8 通道白噪音混音器与 DJ 打击垫</p>
+            </div>
+            <div class="header-badges">
+              <span class="chip mono">0x05 / 0xB4</span>
+              <span class="chip mono">WhiteNoise JSON</span>
+              <span class="chip mono">0x6A / 0xBC</span>
+            </div>
+          </div>
+
+          <div class="grid grid-2">
+            <!-- Audio Source & Transport (#23) -->
+            <article class="card span-2">
+              <div class="card-head">
+                <div class="card-title">
+                  <span class="dot dot-amber"></span>
+                  <h2>音源切换与主控台</h2>
+                  <span class="tag mono">#23</span>
+                </div>
+                <button class="btn btn-xs" id="btn-vol-get" type="button">读取音量</button>
+              </div>
+
+              <div class="audio-master-row">
+                <div class="source-chips" id="audio-source-chips">
+                  <button class="chip-btn active" data-source="bt" type="button">蓝牙 BT</button>
+                  <button class="chip-btn" data-source="sd" type="button">TF卡 SD</button>
+                  <button class="chip-btn" data-source="linein" type="button">LineIn</button>
+                  <button class="chip-btn" data-source="uac" type="button">USB 声卡 UAC</button>
+                </div>
+
+                <div class="transport-bar">
+                  <button class="btn btn-icon" data-audio-ctrl="prev" type="button" title="上一首">⏮</button>
+                  <button class="btn btn-accent" data-audio-ctrl="play" type="button">播放</button>
+                  <button class="btn" data-audio-ctrl="pause" type="button">暂停</button>
+                  <button class="btn btn-icon" data-audio-ctrl="toggle" type="button" title="播放/暂停切换">⏯</button>
+                  <button class="btn btn-icon" data-audio-ctrl="next" type="button" title="下一首">⏭</button>
+                </div>
+
+                <div class="master-vol-box">
+                  <span class="qc-label">主音量</span>
+                  <input type="range" id="master-volume" min="0" max="16" value="10" class="slider slider-amber" />
+                  <span class="mono qc-val" id="master-volume-val">10</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- TF/SD Card Player (#22) -->
+            <article class="card">
+              <div class="card-head">
+                <div class="card-title">
+                  <span class="dot dot-mint"></span>
+                  <h2>TF / SD 卡音乐</h2>
+                  <span class="tag mono">#22</span>
+                </div>
+                <div class="card-actions">
+                  <button class="btn btn-xs" id="btn-sd-status" type="button">查卡状态</button>
+                  <button class="btn btn-xs" id="btn-sd-info" type="button">播放信息</button>
+                  <button class="btn btn-xs btn-accent" id="btn-sd-tracks" type="button">加载曲目</button>
+                </div>
+              </div>
+
+              <div class="sd-info-bar mono" id="sd-info-bar">卡状态: 未查询 · 曲目: 0</div>
+
+              <div class="sd-track-list" id="sd-track-list">
+                <div class="empty-hint">点击「加载曲目」读取 TF/SD 卡音乐列表</div>
+              </div>
+
+              <div class="sd-footer-row">
+                <div class="chip-group compact" id="sd-mode-chips">
+                  <button class="chip-btn active" data-sd-mode="1" type="button">列表循环</button>
+                  <button class="chip-btn" data-sd-mode="2" type="button">单曲循环</button>
+                  <button class="chip-btn" data-sd-mode="3" type="button">随机</button>
+                </div>
+                <div class="inline-group">
+                  <input type="number" id="sd-seek-sec" class="input input-sm mono" style="width:72px" value="0" min="0" />
+                  <button class="btn btn-xs" id="btn-sd-seek" type="button">Seek(s)</button>
+                </div>
+              </div>
+            </article>
+
+            <!-- 8-Channel White Noise Mixer (#24) -->
+            <article class="card">
+              <div class="card-head">
+                <div class="card-title">
+                  <span class="dot dot-amber"></span>
+                  <h2>8 通道白噪音混音器</h2>
+                  <span class="tag mono">#24</span>
+                </div>
+                <div class="card-actions">
+                  <label class="inline-check">
+                    <input type="checkbox" id="wn-onoff" />
+                    <span>开启白噪音</span>
+                  </label>
+                  <button class="btn btn-xs" id="btn-wn-get" type="button">读取</button>
+                  <button class="btn btn-xs btn-accent" id="btn-wn-apply" type="button">应用</button>
+                </div>
+              </div>
+
+              <div class="fader-bank" id="wn-fader-bank"></div>
+
+              <div class="wn-footer">
+                <div>
+                  <div class="field-label">定时</div>
+                  <div class="chip-group compact" id="wn-time-chips">
+                    <button class="chip-btn active" data-wn-time="0" type="button">常开</button>
+                    <button class="chip-btn" data-wn-time="10" type="button">10m</button>
+                    <button class="chip-btn" data-wn-time="15" type="button">15m</button>
+                    <button class="chip-btn" data-wn-time="30" type="button">30m</button>
+                    <button class="chip-btn" data-wn-time="45" type="button">45m</button>
+                    <button class="chip-btn" data-wn-time="60" type="button">60m</button>
+                    <button class="chip-btn" data-wn-time="90" type="button">90m</button>
+                  </div>
+                </div>
+                <div>
+                  <div class="field-label">结束动作</div>
+                  <select id="wn-end-status" class="input input-sm">
+                    <option value="1" selected>待机 (Standby)</option>
+                    <option value="0">关机 (Shutdown)</option>
+                  </select>
+                </div>
+              </div>
+            </article>
+
+            <!-- DJ Mixer / Beat Pads (#25) -->
+            <article class="card span-2">
+              <div class="card-head">
+                <div class="card-title">
+                  <span class="dot dot-coral"></span>
+                  <h2>DJ 混音器与节拍垫</h2>
+                  <span class="tag mono">#25 · 0x6A / 0xBC</span>
+                </div>
+                <div class="card-actions">
+                  <button class="btn btn-sm btn-mint" id="btn-mixer-enter" type="button">进入混音模式</button>
+                  <button class="btn btn-sm btn-danger" id="btn-mixer-exit" type="button">退出混音模式</button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label class="field-label">8 音轨打击垫 Bank (0x6A)</label>
+                <div class="mixer-bank-grid" id="mixer-bank-grid"></div>
+              </div>
+
+              <div class="divider"><span>7 种乐器音色键盘 (0xBC)</span></div>
+
+              <div class="chip-group" id="mixer-inst-tabs" style="margin-bottom:12px"></div>
+              <div class="note-pad-grid" id="mixer-note-pads"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 6: Mac 副屏 & AI 伴侣 ==================== -->
+        <section class="panel-view" id="tab-companion">
+          <div class="page-header">
+            <div>
+              <h1>Mac 副屏 &amp; AI 伴侣</h1>
+              <p class="page-desc">实时推流 macOS CPU / 内存 / 网络 / 电量 / 正在播放封面，以及 AI 助手像素状态宠物</p>
+            </div>
+            <div class="header-badges">
+              <span class="chip mono" id="dash-run-badge">DASH: STOPPED</span>
+              <span class="chip mono" id="agent-state-badge">AI: IDLE</span>
+            </div>
+          </div>
+
+          <div class="grid grid-2">
+            <!-- Mac Telemetry Dashboard -->
+            <article class="card">
+              <div class="card-head">
+                <div class="card-title">
+                  <span class="dot dot-mint"></span>
+                  <h2>桌面副屏仪表盘</h2>
+                </div>
+                <button class="btn btn-xs" id="btn-dash-refresh" type="button">刷新状态</button>
+              </div>
+
+              <div class="companion-split">
+                <div class="preview-bay">
+                  <div class="pixel-stage pixel-stage-sm">
+                    <canvas id="dash-preview-canvas" width="128" height="128"></canvas>
+                    <div class="pixel-grid-overlay"></div>
+                  </div>
+                  <div class="preview-meta mono">128×128 实时副屏画面</div>
+                </div>
+
+                <div class="companion-controls">
+                  <div class="field">
+                    <label class="field-label">显示模式</label>
+                    <div class="radio-keys radio-keys-2" id="dash-mode-group">
+                      <label class="radio-key active"><input type="radio" name="dash-mode" value="auto" checked /><span class="rk-title">智能自动</span><span class="rk-sub mono">auto</span></label>
+                      <label class="radio-key"><input type="radio" name="dash-mode" value="overview" /><span class="rk-title">系统总览</span><span class="rk-sub mono">overview</span></label>
+                      <label class="radio-key"><input type="radio" name="dash-mode" value="clock" /><span class="rk-title">大字时钟</span><span class="rk-sub mono">clock</span></label>
+                      <label class="radio-key"><input type="radio" name="dash-mode" value="now_playing" /><span class="rk-title">音乐封面</span><span class="rk-sub mono">now_playing</span></label>
+                    </div>
+                  </div>
+
+                  <div class="field">
+                    <label class="field-label" for="dash-interval">刷新间隔 (秒)</label>
+                    <input type="number" id="dash-interval" class="input mono" value="3.0" min="1" max="60" step="0.5" />
+                  </div>
+
+                  <div class="btn-row">
+                    <button class="btn btn-mint flex-1" id="btn-dash-start" type="button">启动副屏推流</button>
+                    <button class="btn btn-danger" id="btn-dash-stop" type="button">停止</button>
+                  </div>
+                  <button class="btn btn-sm btn-block" id="btn-dash-snapshot" type="button">单帧渲染并推送一次</button>
+                </div>
+              </div>
+
+              <div class="telemetry-strip mono" id="dash-metrics-strip">
+                <div class="metric-cell"><span>CPU</span><strong id="m-cpu">--%</strong></div>
+                <div class="metric-cell"><span>MEM</span><strong id="m-mem">--%</strong></div>
+                <div class="metric-cell"><span>NET ↓/↑</span><strong id="m-net">-- / --</strong></div>
+                <div class="metric-cell"><span>BAT</span><strong id="m-bat">--%</strong></div>
+              </div>
+            </article>
+
+            <!-- AI Companion Status Pet -->
+            <article class="card">
+              <div class="card-head">
+                <div class="card-title">
+                  <span class="dot dot-amber"></span>
+                  <h2>AI 助手像素伴侣</h2>
+                </div>
+                <button class="btn btn-xs" id="btn-agent-refresh" type="button">刷新状态</button>
+              </div>
+
+              <div class="companion-split">
+                <div class="preview-bay">
+                  <div class="pixel-stage pixel-stage-sm">
+                    <canvas id="agent-preview-canvas" width="128" height="128"></canvas>
+                    <div class="pixel-grid-overlay"></div>
+                  </div>
+                  <div class="preview-meta mono" id="agent-updated-meta">未同步</div>
+                </div>
+
+                <div class="companion-controls">
+                  <div class="field">
+                    <label class="field-label">快捷切换状态动画</label>
+                    <div class="agent-state-grid" id="agent-state-grid"></div>
+                  </div>
+
+                  <div class="field">
+                    <label class="field-label" for="agent-msg">附带通知文字 (可选)</label>
+                    <input type="text" id="agent-msg" class="input" placeholder="例如：测试全部通过 ✓" />
+                  </div>
+
+                  <div class="inline-between">
+                    <label class="inline-check">
+                      <input type="checkbox" id="agent-notify" checked />
+                      <span>同时弹通知 (0x50)</span>
+                    </label>
+                    <div class="inline-group">
+                      <label class="mono muted-text" for="agent-icon-id">Icon</label>
+                      <input type="number" id="agent-icon-id" class="input input-sm mono" style="width:62px" value="13" min="0" max="23" />
+                    </div>
+                  </div>
+
+                  <button class="btn btn-accent btn-block" id="btn-agent-push" type="button">推送 AI 状态到屏幕</button>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 7: 系统设置与日志 ==================== -->
+        <section class="panel-view" id="tab-settings">
+          <div class="page-header">
+            <div>
+              <h1>系统设置与日志</h1>
+              <p class="page-desc">MiniToo 硬件参数配置、显示/时间/语言偏好、存储维护与实时蓝牙协议抓包</p>
+            </div>
+            <div class="header-badges">
+              <button class="btn btn-sm" id="btn-settings-load" type="button">读取设置</button>
+              <button class="btn btn-sm btn-accent" id="btn-settings-save" type="button">应用全部设置</button>
+            </div>
+          </div>
+
+          <div class="grid grid-2">
+            <!-- Display & Time Settings -->
+            <article class="card">
+              <div class="card-head">
+                <div class="card-title"><span class="dot dot-amber"></span><h2>显示与时间</h2></div>
+              </div>
+
+              <div class="field">
+                <div class="field-label-row">
+                  <label class="field-label" for="set-bright">屏幕亮度 (0–100)</label>
+                  <span class="mono val-amber" id="set-bright-val">80%</span>
+                </div>
+                <input type="range" id="set-bright" min="0" max="100" value="80" class="slider slider-amber" />
+              </div>
+
+              <div class="btn-row" style="margin-bottom:14px">
+                <button class="btn btn-sm btn-mint" id="btn-set-screen-on" type="button">亮屏</button>
+                <button class="btn btn-sm" id="btn-set-screen-off" type="button">息屏</button>
+                <button class="btn btn-sm" id="btn-set-sync-time" type="button">同步系统时间</button>
+              </div>
+
+              <div class="field">
+                <label class="field-label">锁屏 / 息屏时间</label>
+                <div class="chip-group" id="set-lock-chips">
+                  <button class="chip-btn active" data-lock="0" type="button">常亮</button>
+                  <button class="chip-btn" data-lock="30" type="button">30s</button>
+                  <button class="chip-btn" data-lock="60" type="button">1m</button>
+                  <button class="chip-btn" data-lock="180" type="button">3m</button>
+                  <button class="chip-btn" data-lock="300" type="button">5m</button>
+                  <button class="chip-btn" data-lock="600" type="button">10m</button>
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="field">
+                  <label class="field-label" for="set-lang">设备语言 (0–17)</label>
+                  <select id="set-lang" class="input"></select>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="set-datefmt">日期格式 (0–5)</label>
+                  <select id="set-datefmt" class="input mono"></select>
+                </div>
+              </div>
+
+              <div class="toggle-grid">
+                <label class="switch-row">
+                  <span>24 小时制</span>
+                  <input type="checkbox" id="set-24h" checked class="switch" />
+                </label>
+                <label class="switch-row">
+                  <span>温度单位 (°F)</span>
+                  <input type="checkbox" id="set-temp-f" class="switch" />
+                </label>
+              </div>
+            </article>
+
+            <!-- Power, Audio & Storage Maintenance -->
+            <article class="card">
+              <div class="card-head">
+                <div class="card-title"><span class="dot dot-mint"></span><h2>电源、音效与维护</h2></div>
+              </div>
+
+              <div class="field">
+                <label class="field-label">无操作自动关机</label>
+                <div class="chip-group" id="set-autooff-chips">
+                  <button class="chip-btn active" data-autooff="0" type="button">关</button>
+                  <button class="chip-btn" data-autooff="30" type="button">30m</button>
+                  <button class="chip-btn" data-autooff="60" type="button">1h</button>
+                  <button class="chip-btn" data-autooff="180" type="button">3h</button>
+                  <button class="chip-btn" data-autooff="360" type="button">6h</button>
+                  <button class="chip-btn" data-autooff="720" type="button">12h</button>
+                </div>
+              </div>
+
+              <div class="field">
+                <div class="field-label-row">
+                  <label class="field-label" for="set-notify-vol">通知 / 提示音量</label>
+                  <span class="mono val-mint" id="set-notify-vol-val">80%</span>
+                </div>
+                <input type="range" id="set-notify-vol" min="0" max="100" value="80" class="slider slider-mint" />
+              </div>
+
+              <div class="toggle-grid">
+                <label class="switch-row">
+                  <span>蓝牙自动回连</span>
+                  <input type="checkbox" id="set-bt-auto" checked class="switch" />
+                </label>
+                <label class="switch-row">
+                  <span>记忆开关机音量</span>
+                  <input type="checkbox" id="set-save-vol" checked class="switch" />
+                </label>
+                <label class="switch-row">
+                  <span>歌曲名滚动显示</span>
+                  <input type="checkbox" id="set-song-dis" class="switch" />
+                </label>
+              </div>
+
+              <div class="divider"><span>设备存储维护</span></div>
+
+              <div class="storage-row">
+                <div class="mono muted-text" id="storage-status-text">存储状态: 未查询</div>
+                <div class="btn-row">
+                  <button class="btn btn-sm" id="btn-storage-check" type="button">查询存储</button>
+                  <button class="btn btn-sm btn-danger" id="btn-storage-clear" type="button">清除存储数据</button>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- Bottom Collapsible Live Protocol Monitor -->
+    <section class="log-drawer" id="log-drawer" aria-label="实时协议日志">
+      <div class="log-bar">
+        <div class="log-bar-left">
+          <span class="led led-mint" id="log-live-led"></span>
+          <span class="mono log-title">TX/RX 协议监视器</span>
+          <div class="log-filters" id="log-filters">
+            <button class="lf-btn active" data-filter="ALL" type="button">ALL</button>
+            <button class="lf-btn" data-filter="TX" type="button">TX</button>
+            <button class="lf-btn" data-filter="RX" type="button">RX</button>
+          </div>
+        </div>
+        <div class="log-bar-right">
+          <button class="btn btn-xs btn-ghost" id="btn-log-pause" type="button">暂停刷新</button>
+          <button class="btn btn-xs btn-ghost" id="btn-log-clear" type="button">清空视图</button>
+          <button class="btn btn-xs" id="btn-log-close" type="button">收起</button>
+        </div>
+      </div>
+      <div class="log-body mono" id="log-body">
+        <div class="log-empty">等待蓝牙协议帧…</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
