@@ -306,6 +306,7 @@ class MacDashboardController:
         self._last_preview_b64 = ""
         self._last_push_at: float | None = None
         self._last_error: str | None = None
+        self._last_render_sig: Any = None
 
         # Telemetry state for rate deltas & artwork caching
         self._total_mem_bytes = self._read_total_mem()
@@ -914,8 +915,9 @@ return ""
                 m = "overview"
 
         if m == "agents":
-            frames = [self._render_agents_frame(metrics, frame_idx=i) for i in range(6)]
-            return frames, 160, 128, 180
+            # 4 frames x 160x128x3 = 245,760 B (strictly within MiniToo's 256 KiB Zstd decode buffer)
+            frames = [self._render_agents_frame(metrics, frame_idx=i) for i in range(4)]
+            return frames, 160, 128, 220
         if m == "clock":
             return [self._render_clock(metrics)], 128, 128, 1000
         if m == "now_playing":
@@ -940,6 +942,9 @@ return ""
             transport = getattr(self.media_ctrl, "transport", None)
             if transport is None:
                 return False, "transport unavailable"
+            if not transport.is_connected():
+                if not transport.connect():
+                    return False, "MiniTooTransport is not connected"
             res = transport.stream_chunked(CMD_NEW_GIF, payload, delay=0.012)
             ok = bool(res.get("ok", True)) if isinstance(res, dict) else True
             return ok, None if ok else str(res)
@@ -949,25 +954,57 @@ return ""
     def _send_image(self, img: Image.Image) -> tuple[bool, str | None]:
         return self._send_frames([img], img.width, img.height, 1000)
 
-    def push_once(self, mode: str | None = None) -> dict[str, Any]:
+    def _compute_sig(self, mode: str, metrics: dict[str, Any]) -> Any:
+        m = (mode or "auto").lower().strip()
+        fleet = metrics.get("agent_fleet") or {}
+        if m == "auto":
+            np_info = metrics.get("now_playing") or {}
+            if int(fleet.get("active_count") or 0) > 0:
+                m = "agents"
+            elif np_info.get("playing"):
+                m = "now_playing"
+            else:
+                m = "overview"
+        if m == "agents":
+            online = tuple(
+                (a.get("id"), a.get("state"), a.get("detail"))
+                for a in (fleet.get("agents") or [])
+                if a.get("running") or a.get("active")
+            )
+            return ("agents", metrics.get("time_str"), online)
+        return (m, time.time())
+
+    def push_once(self, mode: str | None = None, *, force: bool = True) -> dict[str, Any]:
         """Collect metrics, render frame(s), push to MiniToo, and return preview + status."""
         use_mode = (mode or self._mode or "auto").lower().strip()
         if use_mode not in VALID_MODES:
             raise ValueError(f"mode must be one of {VALID_MODES}, got {mode!r}")
 
         metrics = self.collect_metrics()
-        frames, w, h, speed_ms = self.render_frames(use_mode, metrics)
-        preview_b64 = _image_to_b64_png(frames[0])
-        ok, err = self._send_frames(frames, w, h, speed_ms)
+        sig = self._compute_sig(use_mode, metrics)
         safe_metrics = _sanitize_metrics(metrics)
 
+        # Auto-fire 0x50 notification on agent completion/error transitions
         if self._auto_notify and self.tools_ctrl is not None:
             transitions = (metrics.get("agent_fleet") or {}).get("transitions") or []
             for tr in transitions[:2]:
                 try:
-                    self.tools_ctrl.send_notification(13, str(tr.get("message") or "Agent Done!"))
+                    self.tools_ctrl.send_notification(13, str(tr.get("message") or "Agent Waiting!"))
                 except Exception:
                     pass
+
+        with self._lock:
+            same_sig = (not force) and (sig == self._last_render_sig) and bool(self._last_preview_b64)
+
+        if same_sig:
+            with self._lock:
+                self._last_metrics = safe_metrics
+                prev = self._last_preview_b64
+            return {"ok": True, "skipped": True, "mode": use_mode, "metrics": safe_metrics, "preview_b64": prev}
+
+        frames, w, h, speed_ms = self.render_frames(use_mode, metrics)
+        preview_b64 = _image_to_b64_png(frames[0])
+        ok, err = self._send_frames(frames, w, h, speed_ms)
 
         with self._lock:
             self._last_metrics = safe_metrics
@@ -975,6 +1012,7 @@ return ""
             self._last_error = err
             if ok:
                 self._last_push_at = time.time()
+                self._last_render_sig = sig
 
         out: dict[str, Any] = {
             "ok": ok,
@@ -987,13 +1025,15 @@ return ""
         return out
 
     def _worker_loop(self) -> None:
+        first = True
         while not self._stop_event.is_set():
             with self._lock:
                 mode = self._mode
                 interval = self._interval
             t0 = time.monotonic()
             try:
-                self.push_once(mode=mode)
+                self.push_once(mode=mode, force=first)
+                first = False
             except Exception as exc:
                 with self._lock:
                     self._last_error = str(exc)
@@ -1009,6 +1049,8 @@ return ""
         use_interval = max(1.0, min(60.0, float(interval)))
 
         with self._lock:
+            if use_mode != self._mode:
+                self._last_render_sig = None
             self._mode = use_mode
             self._interval = use_interval
             if auto_notify is not None:
