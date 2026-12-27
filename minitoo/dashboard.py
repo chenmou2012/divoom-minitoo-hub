@@ -16,6 +16,7 @@ from typing import Any
 
 from PIL import Image, ImageDraw, ImageFont
 
+from .agent_monitor import AgentFleetMonitor
 from .media import encode_zstd_payload
 from .protocol import CMD_NEW_GIF
 
@@ -34,7 +35,7 @@ CORAL = (255, 91, 110)     # #ff5b6e
 CORAL_DIM = (84, 28, 36)
 CYAN = (84, 166, 255)      # #54a6ff
 
-VALID_MODES = ("auto", "overview", "clock", "now_playing")
+VALID_MODES = ("auto", "agents", "overview", "clock", "now_playing")
 
 # Crisp 5x7 bitmap font (each row is a 5-bit mask)
 _FONT_5X7: dict[str, tuple[str, ...]] = {
@@ -290,14 +291,17 @@ class MacDashboardController:
 
     VALID_MODES = VALID_MODES
 
-    def __init__(self, media_ctrl: Any) -> None:
+    def __init__(self, media_ctrl: Any, tools_ctrl: Any = None, agent_monitor: AgentFleetMonitor | None = None) -> None:
         self.media_ctrl = media_ctrl
+        self.tools_ctrl = tools_ctrl
+        self.agent_monitor = agent_monitor or AgentFleetMonitor()
         self._lock = threading.Lock()
         self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
 
         self._mode = "auto"
         self._interval = 3.0
+        self._auto_notify = True
         self._last_metrics: dict[str, Any] = {}
         self._last_preview_b64 = ""
         self._last_push_at: float | None = None
@@ -504,6 +508,7 @@ return ""
         rx_kbs, tx_kbs = self._collect_net_rates()
         battery_pct, charging = self._collect_battery()
         now_playing = self._collect_now_playing()
+        agent_fleet = self.agent_monitor.collect()
 
         metrics = {
             "time_str": now.strftime("%H:%M"),
@@ -516,6 +521,7 @@ return ""
             "battery_pct": battery_pct,
             "charging": charging,
             "now_playing": now_playing,
+            "agent_fleet": agent_fleet,
         }
         return metrics
 
@@ -699,13 +705,101 @@ return ""
         draw.text((6, 111), _truncate_text(artist, draw, artist_font, max_w), fill=AMBER if playing else MUTED, font=artist_font)
         return img
 
+    def _render_agents(self, metrics: dict[str, Any]) -> Image.Image:
+        """Render 128x128 live AI Coding Fleet monitor (AGY / Claude / Codex / OpenCode / DSH)."""
+        img = Image.new("RGB", (128, 128), BG)
+        draw = ImageDraw.Draw(img)
+
+        draw.rectangle([1, 1, 126, 126], outline=BORDER, width=1)
+        for (px, py) in ((1, 1), (126, 1), (1, 126), (126, 126)):
+            draw.point((px, py), fill=MINT)
+
+        fleet = metrics.get("agent_fleet") or {}
+        agents = fleet.get("agents") or []
+        active_cnt = int(fleet.get("active_count") or 0)
+        time_str = str(metrics.get("time_str") or "00:00")
+        sec_str = str(metrics.get("sec_str") or "00")
+        pulse = (int(sec_str) % 2 == 0) if sec_str.isdigit() else True
+
+        # Top header bar
+        draw.rectangle([2, 2, 125, 16], fill=SURFACE)
+        draw.line([(2, 17), (125, 17)], fill=BORDER)
+        hdr_dot = MINT if (active_cnt > 0 and pulse) else (AMBER if active_cnt > 0 else MUTED)
+        draw.rectangle([6, 7, 10, 11], fill=hdr_dot)
+        _draw_pixel_text(draw, 14, 6, "AI FLEET", FG, scale=1)
+        tw = _pixel_text_width(time_str, scale=1)
+        _draw_pixel_text(draw, 122 - tw, 6, time_str, AMBER, scale=1)
+
+        state_style = {
+            "coding": ("CODE", MINT, (16, 52, 42)),
+            "running": ("RUN", CYAN, (18, 40, 68)),
+            "thinking": ("THNK", AMBER, (58, 40, 12)),
+            "working": ("WORK", MINT, (16, 52, 42)),
+            "done": ("DONE", MINT, (18, 48, 38)),
+            "ready": ("WAIT", CYAN, (18, 30, 48)),
+            "error": ("ERR!", CORAL, (64, 20, 28)),
+            "idle": ("IDLE", MUTED, (24, 28, 38)),
+            "offline": ("OFF", (72, 78, 94), (16, 18, 25)),
+        }
+
+        row_y = 20
+        for a in agents[:5]:
+            st = str(a.get("state") or "offline")
+            badge, col, pill_bg = state_style.get(st, ("OFF", MUTED, SURFACE))
+            is_act = bool(a.get("active"))
+            name = str(a.get("short") or a.get("label") or "?").upper()[:6]
+
+            row_bg = (22, 28, 40) if is_act else (15, 18, 26)
+            row_bd = col if is_act else (28, 33, 46)
+            draw.rectangle([5, row_y, 122, row_y + 15], fill=row_bg, outline=row_bd)
+
+            if is_act:
+                draw.rectangle([9, row_y + 5, 13, row_y + 9], fill=col if pulse else FG)
+            elif st in ("done", "ready", "error"):
+                draw.rectangle([9, row_y + 5, 13, row_y + 9], fill=col)
+            else:
+                draw.rectangle([9, row_y + 5, 13, row_y + 9], outline=col)
+
+            _draw_pixel_text(draw, 18, row_y + 4, name, FG if a.get("running") else MUTED, scale=1)
+
+            bw = _pixel_text_width(badge, scale=1)
+            pill_x0 = 119 - bw - 6
+            draw.rectangle([pill_x0, row_y + 2, 119, row_y + 12], fill=pill_bg)
+            _draw_pixel_text(draw, pill_x0 + 3, row_y + 4, badge, col, scale=1)
+
+            row_y += 18
+
+        draw.line([(5, 112), (122, 112)], fill=BORDER)
+        primary = fleet.get("primary")
+        if primary:
+            p_name = str(primary.get("short") or "").upper()
+            p_det = str(primary.get("detail") or primary.get("state") or "").upper()
+            footer = f"{p_name}:{p_det}"[:19]
+            fcol = CORAL if primary.get("state") == "error" else MINT
+        else:
+            cpu = int(round(float(metrics.get("cpu_pct") or 0)))
+            bat = metrics.get("battery_pct")
+            bat_s = f"B{bat}%" if bat is not None else "AC"
+            footer = f"IDLE CPU{cpu}% {bat_s}"[:19]
+            fcol = MUTED
+        _draw_pixel_text(draw, 6, 116, footer, fcol, scale=1)
+        return img
+
     def render_frame(self, mode: str, metrics: dict[str, Any]) -> Image.Image:
         """Render a 128x128 RGB PIL image for the given mode and metrics."""
         m = (mode or "auto").lower().strip()
         if m == "auto":
+            fleet = metrics.get("agent_fleet") or {}
             np_info = metrics.get("now_playing") or {}
-            m = "now_playing" if np_info.get("playing") else "overview"
+            if int(fleet.get("active_count") or 0) > 0:
+                m = "agents"
+            elif np_info.get("playing"):
+                m = "now_playing"
+            else:
+                m = "overview"
 
+        if m == "agents":
+            return self._render_agents(metrics)
         if m == "clock":
             return self._render_clock(metrics)
         if m == "now_playing":
@@ -740,6 +834,14 @@ return ""
         ok, err = self._send_image(img)
         safe_metrics = _sanitize_metrics(metrics)
 
+        if self._auto_notify and self.tools_ctrl is not None:
+            transitions = (metrics.get("agent_fleet") or {}).get("transitions") or []
+            for tr in transitions[:2]:
+                try:
+                    self.tools_ctrl.send_notification(13, str(tr.get("message") or "Agent Done!"))
+                except Exception:
+                    pass
+
         with self._lock:
             self._last_metrics = safe_metrics
             self._last_preview_b64 = preview_b64
@@ -772,7 +874,7 @@ return ""
             wait_for = max(0.5, interval - elapsed)
             self._stop_event.wait(wait_for)
 
-    def start(self, mode: str = "auto", interval: float = 3.0) -> dict[str, Any]:
+    def start(self, mode: str = "auto", interval: float = 3.0, auto_notify: bool | None = None) -> dict[str, Any]:
         """Start (or reconfigure) the background dashboard pusher thread."""
         use_mode = (mode or "auto").lower().strip()
         if use_mode not in VALID_MODES:
@@ -782,6 +884,8 @@ return ""
         with self._lock:
             self._mode = use_mode
             self._interval = use_interval
+            if auto_notify is not None:
+                self._auto_notify = bool(auto_notify)
             already_running = self._thread is not None and self._thread.is_alive()
 
         if not already_running:
@@ -811,6 +915,7 @@ return ""
                 "running": running,
                 "mode": self._mode,
                 "interval": self._interval,
+                "auto_notify": self._auto_notify,
                 "metrics": metrics,
                 "preview_b64": self._last_preview_b64,
                 "last_push_at": self._last_push_at,

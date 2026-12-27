@@ -233,7 +233,8 @@ function createAppMenu() {
         { label: "息屏", click: () => fireAndForget("/api/settings/screen", { on: false }) },
         { label: "同步系统时间", click: () => fireAndForget("/api/settings/sync-time", {}) },
         { type: "separator" },
-        { label: "启动 Mac 仪表盘（自动）", click: () => fireAndForget("/api/dashboard/start", { mode: "auto", interval: 3.0 }) },
+        { label: "启动 AI 编队副屏 (AGY/Claude/Codex/OpenCode/DSH)", click: () => fireAndForget("/api/dashboard/start", { mode: "agents", interval: 2.5, auto_notify: true }) },
+        { label: "启动 Mac 仪表盘（智能自动）", click: () => fireAndForget("/api/dashboard/start", { mode: "auto", interval: 3.0, auto_notify: true }) },
         { label: "停止 Mac 仪表盘", click: () => fireAndForget("/api/dashboard/stop", {}) },
         { type: "separator" },
         { label: "AI 伴侣：写代码中", click: () => fireAndForget("/api/agent/state", { state: "coding", message: "Coding...", notify: false }) },
@@ -257,8 +258,12 @@ function createTray() {
     { label: "在浏览器打开", click: () => shell.openExternal(SERVER_URL) },
     { type: "separator" },
     {
-      label: "桌面仪表盘（自动）",
-      click: () => fireAndForget("/api/dashboard/start", { mode: "auto", interval: 3.0 }),
+      label: "AI 编队副屏 (AGY/Claude/Codex/OC/DSH)",
+      click: () => fireAndForget("/api/dashboard/start", { mode: "agents", interval: 2.5, auto_notify: true }),
+    },
+    {
+      label: "桌面仪表盘（智能自动）",
+      click: () => fireAndForget("/api/dashboard/start", { mode: "auto", interval: 3.0, auto_notify: true }),
     },
     {
       label: "停止仪表盘",

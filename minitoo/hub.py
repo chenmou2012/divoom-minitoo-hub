@@ -56,7 +56,7 @@ class MiniTooHub:
         try:
             from .dashboard import MacDashboardController
 
-            self.dashboard = MacDashboardController(self.media)
+            self.dashboard = MacDashboardController(self.media, tools_ctrl=self.tools)
         except Exception:
             self.dashboard = None
         try:

@@ -163,7 +163,7 @@ def main(argv: list[str] | None = None) -> int:
 
     # Mac Dashboard & AI Companion
     p_dash = sub.add_parser("dashboard", help="Push Mac dashboard snapshot or start live loop")
-    p_dash.add_argument("--mode", choices=("auto", "overview", "clock", "now_playing"), default="auto")
+    p_dash.add_argument("--mode", choices=("auto", "agents", "overview", "clock", "now_playing"), default="auto")
     p_dash.add_argument("--once", action="store_true")
     p_dash.add_argument("--interval", type=float, default=3.0)
 

@@ -1078,16 +1078,23 @@
                   <div class="field">
                     <label class="field-label">显示模式</label>
                     <div class="radio-keys radio-keys-2" id="dash-mode-group">
-                      <label class="radio-key active"><input type="radio" name="dash-mode" value="auto" checked /><span class="rk-title">智能自动</span><span class="rk-sub mono">auto</span></label>
+                      <label class="radio-key active"><input type="radio" name="dash-mode" value="auto" checked /><span class="rk-title">智能自动</span><span class="rk-sub mono">AI/音乐/系统</span></label>
+                      <label class="radio-key"><input type="radio" name="dash-mode" value="agents" /><span class="rk-title">AI 编队</span><span class="rk-sub mono">agents</span></label>
                       <label class="radio-key"><input type="radio" name="dash-mode" value="overview" /><span class="rk-title">系统总览</span><span class="rk-sub mono">overview</span></label>
                       <label class="radio-key"><input type="radio" name="dash-mode" value="clock" /><span class="rk-title">大字时钟</span><span class="rk-sub mono">clock</span></label>
                       <label class="radio-key"><input type="radio" name="dash-mode" value="now_playing" /><span class="rk-title">音乐封面</span><span class="rk-sub mono">now_playing</span></label>
                     </div>
                   </div>
 
-                  <div class="field">
-                    <label class="field-label" for="dash-interval">刷新间隔 (秒)</label>
-                    <input type="number" id="dash-interval" class="input mono" value="3.0" min="1" max="60" step="0.5" />
+                  <div class="field inline-between">
+                    <div style="flex:1">
+                      <label class="field-label" for="dash-interval">刷新间隔 (秒)</label>
+                      <input type="number" id="dash-interval" class="input mono" value="2.5" min="1" max="60" step="0.5" />
+                    </div>
+                    <label class="inline-check" style="margin-top:18px">
+                      <input type="checkbox" id="dash-auto-notify" checked />
+                      <span>AI 完成自动弹窗</span>
+                    </label>
                   </div>
 
                   <div class="btn-row">
@@ -1152,6 +1159,27 @@
               </div>
             </article>
           </div>
+
+          <!-- Live Multi-Agent Fleet Auto-Detector -->
+          <article class="card" style="margin-top:16px">
+            <div class="card-head">
+              <div class="card-title">
+                <span class="dot dot-mint"></span>
+                <h2>本地 AI 编队实时探测（AGY / Claude / Codex / OpenCode / DSH）</h2>
+              </div>
+              <div class="inline-group">
+                <button class="btn btn-xs btn-mint" id="btn-fleet-to-screen" type="button">切到 AI 编队副屏</button>
+                <button class="btn btn-xs" id="btn-fleet-refresh" type="button">刷新探测</button>
+              </div>
+            </div>
+            <div id="agent-fleet-list" class="telemetry-strip mono" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding:4px 0 0">
+              <div class="metric-cell"><span>AGY</span><strong>--</strong></div>
+              <div class="metric-cell"><span>CLAUDE</span><strong>--</strong></div>
+              <div class="metric-cell"><span>CODEX</span><strong>--</strong></div>
+              <div class="metric-cell"><span>OPENCODE</span><strong>--</strong></div>
+              <div class="metric-cell"><span>DSH</span><strong>--</strong></div>
+            </div>
+          </article>
         </section>
 
         <!-- ==================== TAB 7: 系统设置与日志 ==================== -->

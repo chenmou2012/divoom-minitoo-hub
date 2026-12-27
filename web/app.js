@@ -1714,9 +1714,10 @@
 
     $("#btn-dash-start").addEventListener("click", async () => {
       const mode = $('input[name="dash-mode"]:checked')?.value || "auto";
-      const interval = Number($("#dash-interval").value) || 3.0;
+      const interval = Number($("#dash-interval").value) || 2.5;
+      const auto_notify = Boolean($("#dash-auto-notify")?.checked);
       try {
-        const res = await api("/api/dashboard/start", { method: "POST", body: { mode, interval } });
+        const res = await api("/api/dashboard/start", { method: "POST", body: { mode, interval, auto_notify } });
         toast(`桌面副屏已启动 (${mode})`, "ok");
         applyDashboardData(res);
       } catch (e) {
@@ -1763,6 +1764,69 @@
 
     $("#btn-agent-push").addEventListener("click", () => pushAgentState(state.agentState));
     $("#btn-agent-refresh").addEventListener("click", () => refreshAgentStatus(true));
+
+    $("#btn-fleet-refresh")?.addEventListener("click", () => refreshAgentFleet(true));
+    $("#btn-fleet-to-screen")?.addEventListener("click", async () => {
+      const interval = Number($("#dash-interval").value) || 2.5;
+      const auto_notify = Boolean($("#dash-auto-notify")?.checked);
+      try {
+        const res = await api("/api/dashboard/start", {
+          method: "POST",
+          body: { mode: "agents", interval, auto_notify },
+        });
+        const radio = $('input[name="dash-mode"][value="agents"]');
+        if (radio) {
+          radio.checked = true;
+          setActiveInGroup($("#dash-mode-group"), ".radio-key", radio.closest(".radio-key"));
+        }
+        applyDashboardData(res);
+        toast("已切换为 AI 编队实时副屏", "ok");
+      } catch (e) {
+        toast(`切换失败: ${e.message}`, "err");
+      }
+    });
+    refreshAgentFleet(false);
+    setInterval(() => {
+      if ($("#tab-mac")?.classList.contains("active")) refreshAgentFleet(false);
+    }, 3000);
+  }
+
+  async function refreshAgentFleet(showToast = false) {
+    const box = $("#agent-fleet-list");
+    if (!box) return;
+    try {
+      const res = await api("/api/agents/live");
+      const agents = res.agents || [];
+      const colors = {
+        coding: "var(--mint)",
+        running: "var(--blue)",
+        thinking: "var(--amber)",
+        working: "var(--mint)",
+        done: "var(--mint)",
+        ready: "var(--blue)",
+        error: "var(--coral)",
+        idle: "var(--text-muted)",
+        offline: "var(--text-dim)",
+      };
+      box.innerHTML = agents
+        .map((a) => {
+          const col = colors[a.state] || "var(--text-muted)";
+          const age = a.age_s != null ? (a.age_s < 60 ? `${a.age_s}s前` : `${Math.floor(a.age_s / 60)}m前`) : "无记录";
+          const sub = a.detail || (a.running ? `CPU ${a.cpu}%` : "未运行");
+          return `<div class="metric-cell" style="align-items:flex-start;gap:4px;border:1px solid ${a.active ? col : "var(--border)"};padding:10px;border-radius:8px;background:var(--bg-well)">
+            <div style="display:flex;align-items:center;justify-content:space-between;width:100%">
+              <span style="color:var(--text-main);font-weight:700">${escapeHtml(a.label)}</span>
+              <span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${col};box-shadow:${a.active ? `0 0 8px ${col}` : "none"}"></span>
+            </div>
+            <strong style="color:${col};font-size:13px">${escapeHtml(String(a.state || "offline").toUpperCase())}</strong>
+            <span style="font-size:11px;color:var(--text-muted)">${escapeHtml(sub)} · ${escapeHtml(age)}</span>
+          </div>`;
+        })
+        .join("");
+      if (showToast) toast(`已刷新 ${agents.length} 个 Agent 状态`, "info");
+    } catch (e) {
+      if (showToast) toast(`探测失败: ${e.message}`, "err");
+    }
   }
 
   function applyDashboardData(res) {

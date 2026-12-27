@@ -223,6 +223,12 @@ class MiniTooRequestHandler(BaseHTTPRequestHandler):
                 return
             self._send_json({"ok": True, **h.agent.get_status()})
             return
+        if path == "/api/agents/live":
+            if h.dashboard is None:
+                self._send_json({"ok": False, "error": "Dashboard/monitor unavailable"}, HTTPStatus.SERVICE_UNAVAILABLE)
+                return
+            self._send_json({"ok": True, **h.dashboard.agent_monitor.collect()})
+            return
         self._send_json({"ok": False, "error": f"Unknown GET endpoint: {path}"}, HTTPStatus.NOT_FOUND)
 
     # ── POST routes ──────────────────────────────────────────────────────
@@ -603,6 +609,7 @@ class MiniTooRequestHandler(BaseHTTPRequestHandler):
             res = h.dashboard.start(
                 mode=str(body.get("mode", "auto")),
                 interval=float(body.get("interval", 3.0)),
+                auto_notify=body.get("auto_notify", None),
             )
             self._send_json({"ok": True, **(res if isinstance(res, dict) else h.dashboard.status())})
             return

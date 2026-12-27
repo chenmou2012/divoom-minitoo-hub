@@ -175,6 +175,9 @@ def test_http_server_endpoints(tmp_path: Path) -> None:
         assert post("/api/audio/whitenoise", {"on_off": 1, "volumes": [50] * 8, "time_min": 15, "end_status": 1})["ok"]
         assert post("/api/settings/brightness", {"level": 80})["ok"]
         assert post("/api/dashboard/snapshot", {"mode": "clock"})["ok"]
+        assert post("/api/dashboard/snapshot", {"mode": "agents"})["ok"]
+        fleet = get("/api/agents/live")
+        assert fleet["ok"] and len(fleet["agents"]) == 5
         assert post("/api/agent/state", {"state": "success", "message": "Done!", "notify": True})["ok"]
         assert len(get("/api/logs")["logs"]) > 0
     finally:
